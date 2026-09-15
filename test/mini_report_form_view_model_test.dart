@@ -1,0 +1,82 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:ankshastri/data/models/case_paper.dart';
+import 'package:ankshastri/data/models/generated_report.dart';
+import 'package:ankshastri/data/models/main_report.dart';
+import 'package:ankshastri/data/models/mini_report.dart';
+import 'package:ankshastri/data/models/mobile_report.dart';
+import 'package:ankshastri/data/repositories/report_repository.dart';
+import 'package:ankshastri/viewmodels/mini_report_form_view_model.dart';
+
+class _CapturingRepository implements ReportRepository {
+  MiniReport? created;
+
+  @override
+  Future<List<GeneratedReport>> getReports() async => const [];
+
+  @override
+  Future<GeneratedReport> generate({
+    required ReportKind kind,
+    required String clientName,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> createCasePaper(CasePaper paper) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> createMobileReport(MobileReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> createMiniReport(MiniReport report) async {
+    created = report;
+    return GeneratedReport(
+      id: 'mn1',
+      kind: ReportKind.mini,
+      clientName: report.fullName,
+      createdOn: DateTime(2025, 6, 1),
+      status: ReportStatus.ready,
+      pages: 12,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> createMainReport(MainReport report) async =>
+      throw UnimplementedError();
+}
+
+void main() {
+  test('requires name, surname, dob and one challenge', () async {
+    final repo = _CapturingRepository();
+    final vm = MiniReportFormViewModel(repository: repo);
+
+    expect(await vm.save(), isFalse);
+    vm.setName('Asha');
+    vm.setSurname('Rao');
+    expect(await vm.save(), isFalse);
+    vm.setDateOfBirth(DateTime(1994, 3, 21));
+    expect(await vm.save(), isFalse);
+
+    vm.setChallenge(0, 'Health');
+    vm.setBusinessName(0, 'Rao & Co');
+    vm.setFrontCoverLayout(1);
+    vm.setBorderLayout(4);
+
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.fullName, 'Asha Rao');
+    expect(repo.created!.challenges, ['Health']);
+    expect(repo.created!.businessNames, ['Rao & Co']);
+    expect(repo.created!.frontCoverLayout, 1);
+    expect(repo.created!.borderLayout, 4);
+    expect(vm.created!.id, 'mn1');
+  });
+
+  test('numerology is null until dob is set', () {
+    final vm = MiniReportFormViewModel(repository: _CapturingRepository());
+    expect(vm.numerology, isNull);
+    vm.setDateOfBirth(DateTime(1990, 1, 29));
+    expect(vm.numerology!.$1, 2);
+  });
+}

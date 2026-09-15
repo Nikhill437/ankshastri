@@ -1,0 +1,370 @@
+import 'package:flutter/material.dart';
+import '../core/locator.dart';
+import '../core/view_model_builder.dart';
+import '../data/models/app_user.dart';
+import '../theme/app_theme.dart';
+import '../theme/cosmic_theme.dart';
+import '../viewmodels/user_form_view_model.dart';
+import '../widgets/cosmic_background.dart';
+import '../widgets/entrance.dart';
+import '../widgets/form_kit.dart';
+import '../widgets/gradient_button.dart';
+
+/// User Registration form — add a new user or edit an existing one. Pops with
+/// the persisted [AppUser], or `null` if the user backs out.
+class UserFormScreen extends StatelessWidget {
+  const UserFormScreen({super.key, this.user});
+
+  /// `null` → add mode; otherwise edit that user.
+  final AppUser? user;
+
+  @override
+  Widget build(BuildContext context) {
+    return ViewModelBuilder<UserFormViewModel>(
+      viewModelBuilder: () => user == null
+          ? UserFormViewModel.create(repository: Locator.userRepository)
+          : UserFormViewModel.edit(
+              repository: Locator.userRepository, user: user!),
+      builder: (context, vm, _) {
+        return Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            leadingWidth: 78,
+            leading: TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: Text('Close',
+                  style:
+                      TextStyle(color: CosmicTheme.of(context).textMuted)),
+            ),
+            title: ShaderMask(
+              shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
+              child: Text(
+                vm.screenTitle,
+                style: const TextStyle(
+                    fontWeight: FontWeight.w700, color: Colors.white),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: vm.isBusy ? null : () => _save(context, vm),
+                child: Text(
+                  vm.isBusy ? 'Saving…' : 'Save',
+                  style: const TextStyle(
+                      color: AppColors.primary, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          body: CosmicBackground(
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                children: [
+                  const Entrance(child: _PhotoPicker()),
+                  const SizedBox(height: 18),
+                  Entrance(
+                    delay: const Duration(milliseconds: 50),
+                    child: _RegistrationSection(vm: vm),
+                  ),
+                  const SizedBox(height: 14),
+                  Entrance(
+                    delay: const Duration(milliseconds: 100),
+                    child: _ContactSection(vm: vm),
+                  ),
+                  const SizedBox(height: 14),
+                  Entrance(
+                    delay: const Duration(milliseconds: 150),
+                    child: _LocationSection(vm: vm),
+                  ),
+                  if (vm.hasError) ...[
+                    const SizedBox(height: 14),
+                    FormErrorText(vm.errorMessage ?? 'Could not save.'),
+                  ],
+                  const SizedBox(height: 22),
+                  GradientButton(
+                    label: vm.isBusy
+                        ? 'Saving…'
+                        : (vm.isEdit ? 'Save changes' : 'Register user'),
+                    icon: Icons.check_rounded,
+                    onPressed: vm.isBusy ? null : () => _save(context, vm),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _save(BuildContext context, UserFormViewModel vm) async {
+    final ok = await vm.save();
+    if (ok && context.mounted) {
+      Navigator.of(context).pop(vm.saved);
+    }
+  }
+}
+
+class _RegistrationSection extends StatelessWidget {
+  const _RegistrationSection({required this.vm});
+  final UserFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return CollapsibleSection(
+      title: 'User Registration',
+      children: [
+        AppTextField(
+          label: 'Name',
+          required: true,
+          initialValue: vm.name,
+          onChanged: vm.setName,
+        ),
+        AppTextField(
+          label: 'User Name',
+          required: true,
+          initialValue: vm.username,
+          onChanged: vm.setUsername,
+        ),
+        AppDateField(
+          label: 'Date Of Birth',
+          value: vm.dateOfBirth,
+          hint: 'Select Date Of Birth',
+          onChanged: vm.setDateOfBirth,
+        ),
+        AppDropdownField<String>(
+          label: 'Blood Group',
+          hint: 'Select Blood Group',
+          value: vm.bloodGroup,
+          items: UserFormViewModel.bloodGroups,
+          itemLabel: (v) => v,
+          onChanged: vm.setBloodGroup,
+        ),
+        AppToggleRow(
+          label: 'Approval Privileges',
+          required: true,
+          value: vm.approvalPrivileges,
+          onChanged: vm.setApprovalPrivileges,
+        ),
+        AppToggleRow(
+          label: 'Status',
+          required: true,
+          value: vm.status,
+          onChanged: vm.setStatus,
+          activeSubtitle: 'Active — can sign in',
+          inactiveSubtitle: 'Inactive — suspended',
+        ),
+        AppDropdownField<UserRole>(
+          label: 'User Role',
+          required: true,
+          hint: 'Select User Role',
+          value: vm.role,
+          items: UserRole.values,
+          itemLabel: (v) => v.label,
+          onChanged: vm.setRole,
+        ),
+        AppDropdownField<String>(
+          label: 'Assign Company / Branch',
+          required: true,
+          hint: 'Select Company',
+          value: vm.company,
+          items: UserFormViewModel.companies,
+          itemLabel: (v) => v,
+          onChanged: vm.setCompany,
+        ),
+        AppTextField(
+          label: 'Awards',
+          initialValue: vm.awards,
+          onChanged: vm.setAwards,
+          maxLines: 2,
+        ),
+      ],
+    );
+  }
+}
+
+class _ContactSection extends StatelessWidget {
+  const _ContactSection({required this.vm});
+  final UserFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return CollapsibleSection(
+      title: 'Contact Details',
+      children: [
+        _PhoneField(
+          label: 'Mobile Number',
+          required: true,
+          ext: vm.mobileExt,
+          number: vm.mobileNumber,
+          onExtChanged: vm.setMobileExt,
+          onNumberChanged: vm.setMobileNumber,
+        ),
+        _PhoneField(
+          label: 'WhatsApp Number',
+          ext: vm.whatsappExt,
+          number: vm.whatsappNumber,
+          onExtChanged: vm.setWhatsappExt,
+          onNumberChanged: vm.setWhatsappNumber,
+        ),
+        AppTextField(
+          label: 'Email',
+          required: true,
+          initialValue: vm.email,
+          keyboardType: TextInputType.emailAddress,
+          onChanged: vm.setEmail,
+        ),
+      ],
+    );
+  }
+}
+
+class _LocationSection extends StatelessWidget {
+  const _LocationSection({required this.vm});
+  final UserFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return CollapsibleSection(
+      title: 'Location',
+      children: [
+        AppTextField(
+          label: 'Google Location',
+          initialValue: vm.googleLocation,
+          onChanged: vm.setGoogleLocation,
+        ),
+        AppDropdownField<String>(
+          label: 'Time Zone',
+          hint: 'Select Time Zone',
+          value: vm.timeZone,
+          items: UserFormViewModel.timeZones,
+          itemLabel: (v) => v,
+          onChanged: vm.setTimeZone,
+        ),
+        AppTextField(
+          label: 'Address',
+          initialValue: vm.address,
+          onChanged: vm.setAddress,
+          maxLines: 3,
+        ),
+      ],
+    );
+  }
+}
+
+class _PhoneField extends StatelessWidget {
+  const _PhoneField({
+    required this.label,
+    required this.ext,
+    required this.number,
+    required this.onExtChanged,
+    required this.onNumberChanged,
+    this.required = false,
+  });
+
+  final String label;
+  final String ext;
+  final String number;
+  final ValueChanged<String> onExtChanged;
+  final ValueChanged<String> onNumberChanged;
+  final bool required;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(label, required: required),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 92,
+                child: DropdownButtonFormField<String>(
+                  initialValue: ext,
+                  decoration: appFieldDecoration(context),
+                  dropdownColor: cosmic.isLight
+                      ? const Color(0xFFF3EAFB)
+                      : AppColors.cardTop,
+                  icon: Icon(Icons.keyboard_arrow_down,
+                      color: cosmic.textMuted, size: 18),
+                  style:
+                      TextStyle(color: cosmic.textPrimary, fontSize: 13.5),
+                  items: [
+                    for (final code in UserFormViewModel.dialCodes)
+                      DropdownMenuItem(value: code, child: Text(code)),
+                  ],
+                  onChanged: (v) => onExtChanged(v ?? ext),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: TextFormField(
+                  initialValue: number,
+                  onChanged: onNumberChanged,
+                  keyboardType: TextInputType.phone,
+                  cursorColor: AppColors.primary,
+                  style:
+                      TextStyle(color: cosmic.textPrimary, fontSize: 14),
+                  decoration:
+                      appFieldDecoration(context, hint: 'Number'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PhotoPicker extends StatelessWidget {
+  const _PhotoPicker();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: GestureDetector(
+        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            content: Text('Photo upload is not available yet.'),
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 108,
+              height: 108,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AppColors.avatarGradient,
+              ),
+              child: const Icon(Icons.photo_camera_outlined,
+                  color: Colors.white, size: 34),
+            ),
+            Positioned(
+              right: -2,
+              top: -2,
+              child: Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(
+                      color: AppColors.primary.withValues(alpha: 0.3)),
+                ),
+                child: const Icon(Icons.edit,
+                    size: 15, color: AppColors.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

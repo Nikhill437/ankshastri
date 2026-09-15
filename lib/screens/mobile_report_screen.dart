@@ -1,0 +1,146 @@
+import 'package:flutter/material.dart';
+import '../core/locator.dart';
+import '../core/view_model_builder.dart';
+import '../data/models/generated_report.dart';
+import '../theme/app_theme.dart';
+import '../theme/cosmic_theme.dart';
+import '../viewmodels/mobile_report_form_view_model.dart';
+import '../widgets/cosmic_background.dart';
+import '../widgets/entrance.dart';
+import '../widgets/form_kit.dart';
+import '../widgets/gradient_button.dart';
+
+/// Generate Reports › Mobile Report. Pops with the created [GeneratedReport],
+/// or `null` if the user backs out. Field set mirrors the platform's Mobile
+/// Report form: basic information, mobile numbers and cover templates.
+class MobileReportScreen extends StatelessWidget {
+  const MobileReportScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ViewModelBuilder<MobileReportFormViewModel>(
+      viewModelBuilder: () =>
+          MobileReportFormViewModel(repository: Locator.reportRepository),
+      builder: (context, vm, _) {
+        return Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            leadingWidth: 78,
+            leading: TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: Text('Close',
+                  style:
+                      TextStyle(color: CosmicTheme.of(context).textMuted)),
+            ),
+            title: ShaderMask(
+              shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
+              child: const Text(
+                'Mobile Report',
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: Colors.white),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: vm.isBusy ? null : () => _create(context, vm),
+                child: Text(
+                  vm.isBusy ? 'Creating…' : 'Create',
+                  style: const TextStyle(
+                      color: AppColors.primary, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          body: CosmicBackground(
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                children: [
+                  Entrance(child: _BasicInfoSection(vm: vm)),
+                  const SizedBox(height: 14),
+                  Entrance(
+                    delay: const Duration(milliseconds: 60),
+                    child: RepeatableSection(
+                      title: 'Mobile Numbers',
+                      labelPrefix: 'Mobile No.',
+                      values: vm.mobileNumbers,
+                      onChanged: vm.setMobileNumber,
+                      onAdd: vm.addMobileNumber,
+                      onRemove: vm.removeMobileNumber,
+                      keyboardType: TextInputType.phone,
+                      helperText: 'At least one field is required',
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Entrance(
+                    delay: const Duration(milliseconds: 100),
+                    child: TemplatesSection(
+                      frontCoverCount:
+                          MobileReportFormViewModel.frontCoverOptions,
+                      frontCoverSelected: vm.frontCoverLayout,
+                      onFrontCoverSelected: vm.setFrontCoverLayout,
+                      borderCount: MobileReportFormViewModel.borderOptions,
+                      borderSelected: vm.borderLayout,
+                      onBorderSelected: vm.setBorderLayout,
+                    ),
+                  ),
+                  if (vm.hasError) ...[
+                    const SizedBox(height: 14),
+                    FormErrorText(vm.errorMessage ?? 'Could not create.'),
+                  ],
+                  const SizedBox(height: 22),
+                  GradientButton(
+                    label: vm.isBusy ? 'Creating…' : 'Create Mobile Report',
+                    icon: Icons.check_rounded,
+                    onPressed: vm.isBusy ? null : () => _create(context, vm),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _create(
+      BuildContext context, MobileReportFormViewModel vm) async {
+    final ok = await vm.save();
+    if (ok && context.mounted) {
+      Navigator.of(context).pop(vm.created);
+    }
+  }
+}
+
+class _BasicInfoSection extends StatelessWidget {
+  const _BasicInfoSection({required this.vm});
+  final MobileReportFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return CollapsibleSection(
+      title: 'Basic Information',
+      children: [
+        AppTextField(
+          label: 'Name',
+          required: true,
+          initialValue: vm.name,
+          onChanged: vm.setName,
+        ),
+        AppTextField(
+          label: 'Middle Name',
+          initialValue: vm.middleName,
+          onChanged: vm.setMiddleName,
+        ),
+        AppTextField(
+          label: 'Surname',
+          required: true,
+          initialValue: vm.surname,
+          onChanged: vm.setSurname,
+        ),
+      ],
+    );
+  }
+}
+
+

@@ -1,0 +1,89 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:ankshastri/data/models/case_paper.dart';
+import 'package:ankshastri/data/models/generated_report.dart';
+import 'package:ankshastri/data/models/main_report.dart';
+import 'package:ankshastri/data/models/mini_report.dart';
+import 'package:ankshastri/data/models/mobile_report.dart';
+import 'package:ankshastri/data/repositories/report_repository.dart';
+import 'package:ankshastri/viewmodels/mobile_report_form_view_model.dart';
+
+class _CapturingRepository implements ReportRepository {
+  MobileReport? created;
+
+  @override
+  Future<List<GeneratedReport>> getReports() async => const [];
+
+  @override
+  Future<GeneratedReport> generate({
+    required ReportKind kind,
+    required String clientName,
+  }) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> createCasePaper(CasePaper paper) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> createMiniReport(MiniReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> createMobileReport(MobileReport report) async {
+    created = report;
+    return GeneratedReport(
+      id: 'mr1',
+      kind: ReportKind.mobile,
+      clientName: report.fullName,
+      createdOn: DateTime(2025, 6, 1),
+      status: ReportStatus.ready,
+      pages: 6,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> createMainReport(MainReport report) async =>
+      throw UnimplementedError();
+}
+
+void main() {
+  test('requires name, surname and one mobile number', () async {
+    final repo = _CapturingRepository();
+    final vm = MobileReportFormViewModel(repository: repo);
+
+    expect(await vm.save(), isFalse);
+    vm.setName('Asha');
+    vm.setSurname('Rao');
+    expect(await vm.save(), isFalse); // no mobile number
+
+    vm.setMobileNumber(0, '9800000000');
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.fullName, 'Asha Rao');
+    expect(repo.created!.mobileNumbers, ['9800000000']);
+    expect(vm.created!.id, 'mr1');
+  });
+
+  test('template selections are carried into the composed report', () async {
+    final repo = _CapturingRepository();
+    final vm = MobileReportFormViewModel(repository: repo);
+    vm.setName('A');
+    vm.setSurname('B');
+    vm.setMobileNumber(0, '9');
+    vm.setFrontCoverLayout(2);
+    vm.setBorderLayout(3);
+
+    await vm.save();
+    expect(repo.created!.frontCoverLayout, 2);
+    expect(repo.created!.borderLayout, 3);
+  });
+
+  test('mobile number rows add and remove, keeping at least one', () {
+    final vm = MobileReportFormViewModel(repository: _CapturingRepository());
+    vm.addMobileNumber();
+    expect(vm.mobileNumbers.length, 2);
+    vm.removeMobileNumber(0);
+    vm.removeMobileNumber(0);
+    expect(vm.mobileNumbers.length, 1);
+  });
+}

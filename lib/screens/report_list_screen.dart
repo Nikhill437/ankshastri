@@ -1,0 +1,536 @@
+import 'package:flutter/material.dart';
+import '../core/locator.dart';
+import '../core/view_model_builder.dart';
+import '../data/models/generated_report.dart';
+import '../theme/app_theme.dart';
+import '../theme/cosmic_theme.dart';
+import '../viewmodels/report_list_view_model.dart';
+import '../widgets/cosmic_background.dart';
+import '../widgets/entrance.dart';
+import '../widgets/glass_card.dart';
+import 'case_paper_form_screen.dart';
+import 'main_report_screen.dart';
+import 'mini_report_screen.dart';
+import 'mobile_report_screen.dart';
+
+/// Modules › Generate Reports.
+///
+/// Lists every report produced by the module and lets the user generate a new
+/// one. View layer only — all state lives in [ReportListViewModel].
+class ReportListScreen extends StatelessWidget {
+  const ReportListScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ViewModelBuilder<ReportListViewModel>(
+      viewModelBuilder: () =>
+          ReportListViewModel(repository: Locator.reportRepository),
+      onModelReady: (vm) => vm.load(),
+      builder: (context, vm, _) {
+        return Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            title: ShaderMask(
+              shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
+              child: const Text(
+                'Generate Reports',
+                style: TextStyle(
+                    fontWeight: FontWeight.w700, color: Colors.white),
+              ),
+            ),
+          ),
+          floatingActionButton: FloatingActionButton.extended(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+            icon: const Icon(Icons.auto_awesome),
+            label: const Text('Generate'),
+            onPressed: () => _openCreateFlow(context, vm),
+          ),
+          body: CosmicBackground(
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                child: Column(
+                  children: [
+                    Entrance(child: _SummaryBar(vm: vm)),
+                    const SizedBox(height: 14),
+                    Entrance(
+                      delay: const Duration(milliseconds: 70),
+                      child: _KindFilterBar(
+                        selected: vm.kindFilter,
+                        onSelected: vm.setKindFilter,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Expanded(child: _Body(vm: vm)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Pick a report type, then open its full form screen.
+  Future<void> _openCreateFlow(
+      BuildContext context, ReportListViewModel vm) async {
+    final kind = await showModalBottomSheet<ReportKind>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const _KindChooserSheet(),
+    );
+    if (kind == null || !context.mounted) return;
+
+    GeneratedReport? report;
+    switch (kind) {
+      case ReportKind.casePaper:
+        report = await Navigator.of(context).push<GeneratedReport>(
+          MaterialPageRoute(builder: (_) => const CasePaperFormScreen()),
+        );
+        if (report != null) vm.applyNewReport(report);
+      case ReportKind.mobile:
+        report = await Navigator.of(context).push<GeneratedReport>(
+          MaterialPageRoute(builder: (_) => const MobileReportScreen()),
+        );
+        if (report != null) vm.applyNewReport(report);
+      case ReportKind.mini:
+        report = await Navigator.of(context).push<GeneratedReport>(
+          MaterialPageRoute(builder: (_) => const MiniReportScreen()),
+        );
+        if (report != null) vm.applyNewReport(report);
+      case ReportKind.main:
+        report = await Navigator.of(context).push<GeneratedReport>(
+          MaterialPageRoute(builder: (_) => const MainReportScreen()),
+        );
+        if (report != null) vm.applyNewReport(report);
+    }
+
+    if (report != null && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primaryDark,
+          content:
+              Text('${report.title} generated for ${report.clientName}'),
+        ),
+      );
+    }
+  }
+}
+
+class _KindChooserSheet extends StatelessWidget {
+  const _KindChooserSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      child: GlassCard(
+        blur: 22,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: cosmic.cardStroke,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            Text(
+              'New report',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: cosmic.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            for (final kind in ReportKind.values)
+              _kindRow(context, cosmic, kind),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _kindRow(
+      BuildContext context, CosmicTheme cosmic, ReportKind kind) {
+    final (icon, accent) = reportStyle(kind);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.of(context).pop(kind),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          children: [
+            Container(
+              height: 38,
+              width: 38,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(11),
+                gradient: LinearGradient(colors: [
+                  accent.withValues(alpha: 0.9),
+                  accent.withValues(alpha: 0.4),
+                ]),
+              ),
+              child: Icon(icon, color: Colors.white, size: 19),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                kind.label,
+                style: TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: cosmic.textPrimary,
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right, color: cosmic.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  const _Body({required this.vm});
+  final ReportListViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    if (vm.isBusy && vm.reports.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.primary),
+      );
+    }
+
+    if (vm.hasError) {
+      return _CenteredMessage(
+        icon: Icons.cloud_off_rounded,
+        title: 'Could not load reports',
+        message: vm.errorMessage ?? 'Something went wrong.',
+        actionLabel: 'Retry',
+        onAction: vm.refresh,
+      );
+    }
+
+    if (vm.isEmptyResult) {
+      return const _CenteredMessage(
+        icon: Icons.description_outlined,
+        title: 'No reports yet',
+        message: 'Tap Generate to create your first report.',
+      );
+    }
+
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: vm.refresh,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.only(top: 6, bottom: 96),
+        itemCount: vm.reports.length,
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
+        itemBuilder: (context, i) => Entrance(
+          delay: Duration(milliseconds: 30 * (i.clamp(0, 8))),
+          child: _ReportTile(report: vm.reports[i]),
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryBar extends StatelessWidget {
+  const _SummaryBar({required this.vm});
+  final ReportListViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      child: Row(
+        children: [
+          _metric(cosmic, '${vm.totalCount}', 'Total reports'),
+          Container(
+            width: 1,
+            height: 34,
+            margin: const EdgeInsets.symmetric(horizontal: 18),
+            color: cosmic.cardStroke,
+          ),
+          _metric(cosmic, '${vm.readyCount}', 'Ready'),
+          const Spacer(),
+          const Icon(Icons.folder_copy_rounded,
+              color: AppColors.primary, size: 26),
+        ],
+      ),
+    );
+  }
+
+  Widget _metric(CosmicTheme cosmic, String value, String label) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: cosmic.textPrimary,
+          ),
+        ),
+        Text(label, style: TextStyle(fontSize: 11, color: cosmic.textMuted)),
+      ],
+    );
+  }
+}
+
+class _KindFilterBar extends StatelessWidget {
+  const _KindFilterBar({required this.selected, required this.onSelected});
+  final ReportKind? selected;
+  final ValueChanged<ReportKind?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+
+    Widget chip(String label, bool active, VoidCallback onTap) {
+      return Padding(
+        padding: const EdgeInsets.only(right: 8),
+        child: GestureDetector(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              gradient: active ? AppColors.primaryGradient : null,
+              color: active
+                  ? null
+                  : Colors.white
+                      .withValues(alpha: cosmic.isLight ? 0.5 : 0.05),
+              border: Border.all(
+                color: active ? Colors.transparent : cosmic.cardStroke,
+              ),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: active ? Colors.white : cosmic.textMuted,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      height: 34,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        children: [
+          chip('All types', selected == null, () => onSelected(null)),
+          for (final kind in ReportKind.values)
+            chip(kind.label, selected == kind, () => onSelected(kind)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportTile extends StatelessWidget {
+  const _ReportTile({required this.report});
+  final GeneratedReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    final (icon, accent) = reportStyle(report.kind);
+
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      onTap: () {},
+      child: Row(
+        children: [
+          Container(
+            height: 44,
+            width: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              gradient: LinearGradient(
+                colors: [
+                  accent.withValues(alpha: 0.9),
+                  accent.withValues(alpha: 0.4),
+                ],
+              ),
+            ),
+            child: Icon(icon, color: Colors.white, size: 21),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  report.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: cosmic.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${report.clientName}  ·  ${report.pages} pages',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 11.5, color: cosmic.textMuted),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    _StatusBadge(status: report.status),
+                    const SizedBox(width: 8),
+                    Text(
+                      _relativeTime(report.createdOn),
+                      style:
+                          TextStyle(fontSize: 10.5, color: cosmic.textMuted),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right, color: cosmic.textMuted),
+        ],
+      ),
+    );
+  }
+}
+
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.status});
+  final ReportStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (status) {
+      ReportStatus.queued => CosmicTheme.of(context).textMuted,
+      ReportStatus.processing => AppColors.gold,
+      ReportStatus.ready => AppColors.primary,
+      ReportStatus.delivered => const Color(0xFF3CCB7F),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: color.withValues(alpha: 0.12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        status.label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+
+class _CenteredMessage extends StatelessWidget {
+  const _CenteredMessage({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 44, color: AppColors.primary),
+            const SizedBox(height: 14),
+            Text(
+              title,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: cosmic.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: cosmic.textMuted),
+            ),
+            if (actionLabel != null) ...[
+              const SizedBox(height: 18),
+              TextButton(
+                onPressed: onAction,
+                style: TextButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primary,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 22, vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Icon + accent colour for each report type. Shared with the dashboard's cards.
+(IconData, Color) reportStyle(ReportKind kind) => switch (kind) {
+      ReportKind.casePaper => (Icons.description_outlined, AppColors.magenta),
+      ReportKind.mobile => (Icons.smartphone_outlined, AppColors.violet),
+      ReportKind.mini => (Icons.auto_graph_outlined, AppColors.gold),
+      ReportKind.main => (Icons.workspace_premium_outlined, AppColors.pink),
+    };
+
+String _relativeTime(DateTime time) {
+  final diff = DateTime.now().difference(time);
+  if (diff.inMinutes < 1) return 'just now';
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+  if (diff.inHours < 24) return '${diff.inHours}h ago';
+  if (diff.inDays < 7) return '${diff.inDays}d ago';
+  return '${time.day}/${time.month}/${time.year}';
+}
