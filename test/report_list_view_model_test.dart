@@ -5,6 +5,7 @@ import 'package:ankshastri/data/models/generated_report.dart';
 import 'package:ankshastri/data/models/main_report.dart';
 import 'package:ankshastri/data/models/mini_report.dart';
 import 'package:ankshastri/data/models/mobile_report.dart';
+import 'package:ankshastri/data/models/paged_result.dart';
 import 'package:ankshastri/data/repositories/report_repository.dart';
 import 'package:ankshastri/viewmodels/report_list_view_model.dart';
 
@@ -23,7 +24,16 @@ class _FakeReportRepository implements ReportRepository {
   bool fail = false;
 
   @override
-  Future<List<GeneratedReport>> getReports() async => reports;
+  Future<PagedResult<GeneratedReport>> getReports({
+    int page = 1,
+    int limit = 20,
+  }) async =>
+      PagedResult(
+        items: reports,
+        page: 1,
+        totalPages: 1,
+        totalRecords: reports.length,
+      );
 
   @override
   Future<GeneratedReport> generate({

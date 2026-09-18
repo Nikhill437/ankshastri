@@ -50,4 +50,43 @@ class GeneratedReport {
         status: status ?? this.status,
         pages: pages,
       );
+
+  /// Parses one row of the `/reports/list` response. Returns `null` for a
+  /// soft-deleted row (`status: "delete"`) or an unrecognised `record_type`, so
+  /// the repository can filter those out.
+  static GeneratedReport? fromApiJson(Map<String, dynamic> json) {
+    if (json['status'] == 'delete') return null;
+
+    final kind = _kindFromRecordType(json['record_type'] as String?);
+    if (kind == null) return null;
+
+    final name = [
+      json['first_name'],
+      json['middle_name'],
+      json['last_name'],
+    ].whereType<String>().map((p) => p.trim()).where((p) => p.isNotEmpty).join(' ');
+
+    final createdOn = DateTime.tryParse(json['report_date'] as String? ?? '') ??
+        DateTime.tryParse(json['created_date'] as String? ?? '') ??
+        DateTime.now();
+
+    return GeneratedReport(
+      id: '${json['case_id']}',
+      kind: kind,
+      clientName: name.isEmpty ? 'Unnamed client' : name,
+      createdOn: createdOn,
+      // The API doesn't return a production-progress state, only a record
+      // status (active/delete); treat every non-deleted row as ready.
+      status: ReportStatus.ready,
+      pages: 0,
+    );
+  }
+
+  static ReportKind? _kindFromRecordType(String? recordType) => switch (recordType) {
+        'casepaper' => ReportKind.casePaper,
+        'mobile_report' => ReportKind.mobile,
+        'mini_report' => ReportKind.mini,
+        'main_report' => ReportKind.main,
+        _ => null,
+      };
 }

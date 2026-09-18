@@ -8,6 +8,7 @@ import '../viewmodels/report_list_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/paged_list_view.dart';
 import 'case_paper_form_screen.dart';
 import 'main_report_screen.dart';
 import 'mini_report_screen.dart';
@@ -233,18 +234,18 @@ class _Body extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.primary,
+    final reports = vm.reports;
+    return PagedListView(
+      padding: const EdgeInsets.only(top: 6, bottom: 96),
+      itemCount: reports.length,
+      hasMore: vm.hasMore,
+      isLoadingMore: vm.isLoadingMore,
+      onLoadMore: vm.loadMore,
       onRefresh: vm.refresh,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 6, bottom: 96),
-        itemCount: vm.reports.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
-        itemBuilder: (context, i) => Entrance(
-          delay: Duration(milliseconds: 30 * (i.clamp(0, 8))),
-          child: _ReportTile(report: vm.reports[i]),
-        ),
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, i) => Entrance(
+        delay: Duration(milliseconds: 30 * (i.clamp(0, 8))),
+        child: _ReportTile(report: reports[i]),
       ),
     );
   }

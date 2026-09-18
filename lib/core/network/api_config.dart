@@ -4,13 +4,22 @@ class ApiConfig {
   ApiConfig._();
 
   /// Local test server. Change this for staging / production builds.
-  static const String baseUrl = 'http://192.168.1.103:3003';
+  static const String baseUrl = 'http://192.168.1.110:3003';
 
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 20);
 
   // --- Routes ---------------------------------------------------------
   static const String verifyUser = '/auth/verifyUser';
+  static const String reportsList = '/reports/list';
+  static const String usersList = '/users/list';
+  static const String createUser = '/users/createUser';
+  static const String updateUser = '/users/updateUser';
+  static const String purchaseList = '/purchase/list';
+  static const String dashboardReportsCount = '/dashboard/getReportsCount';
+  static const String dashboardReportsCountAdmin =
+      '/dashboard/getReportsCountAdmin';
+  static const String userRoleList = '/lookups/userRole/list';
 
   /// Options `extra` flag that tells [AuthInterceptor] to skip the bearer
   /// header for a request (e.g. the login call itself).

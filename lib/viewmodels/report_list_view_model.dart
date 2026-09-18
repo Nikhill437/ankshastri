@@ -13,12 +13,20 @@ class ReportListViewModel extends BaseViewModel {
   bool _isGenerating = false;
   String? _generateError;
 
+  int _page = 0;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+
   /// `null` means "all report types".
   ReportKind? get kindFilter => _kindFilter;
   bool get isGenerating => _isGenerating;
   String? get generateError => _generateError;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMore => _hasMore;
 
-  int get totalCount => _all.length;
+  /// Total records reported by the API (not just what's been loaded so far).
+  int _totalRecords = 0;
+  int get totalCount => _totalRecords;
   int get readyCount => _all
       .where((r) =>
           r.status == ReportStatus.ready || r.status == ReportStatus.delivered)
@@ -38,7 +46,16 @@ class ReportListViewModel extends BaseViewModel {
   Future<void> load() async {
     setBusy();
     try {
-      _all = await repository.getReports();
+      const requestedPage = 1;
+      final result = await repository.getReports(page: requestedPage);
+      _all = result.items;
+      // Track the page *we asked for*, not the server's echoed `currentPage`
+      // — a backend that ignores/misreports that field would otherwise reset
+      // our counter to the same value every time and pagination would never
+      // advance past page 2.
+      _page = requestedPage;
+      _hasMore = requestedPage < result.totalPages;
+      _totalRecords = result.totalRecords;
       setSuccess();
     } catch (e) {
       setError(e);
@@ -47,10 +64,35 @@ class ReportListViewModel extends BaseViewModel {
 
   Future<void> refresh() => load();
 
+  /// Fetches the next page and appends it, for infinite scroll. A no-op while
+  /// already loading or once the API says there's nothing left.
+  Future<void> loadMore() async {
+    if (_isLoadingMore || !_hasMore || !isSuccess) return;
+    _isLoadingMore = true;
+    notifyListeners();
+    final requestedPage = _page + 1;
+    try {
+      final result = await repository.getReports(page: requestedPage);
+      final seenIds = _all.map((r) => r.id).toSet();
+      final newItems =
+          result.items.where((r) => seenIds.add(r.id)).toList();
+      _all = [..._all, ...newItems];
+      _page = requestedPage;
+      _hasMore = requestedPage < result.totalPages;
+      _totalRecords = result.totalRecords;
+    } catch (_) {
+      // Keep the already-loaded page visible; the user can scroll to retry.
+    } finally {
+      _isLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
   /// Prepends a report that another screen (e.g. the Case Paper form) already
   /// persisted through the shared repository.
   void applyNewReport(GeneratedReport report) {
     _all = [report, ..._all];
+    _totalRecords++;
     notifyListeners();
   }
 
@@ -74,6 +116,7 @@ class ReportListViewModel extends BaseViewModel {
       final report =
           await repository.generate(kind: kind, clientName: clientName);
       _all = [report, ..._all];
+      _totalRecords++;
       return report;
     } catch (e) {
       _generateError = e is Exception ? '$e' : e.toString();

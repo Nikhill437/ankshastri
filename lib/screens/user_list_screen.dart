@@ -8,6 +8,7 @@ import '../viewmodels/user_list_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass_card.dart';
+import '../widgets/paged_list_view.dart';
 import 'user_form_screen.dart';
 
 /// Application Settings › User List.
@@ -18,9 +19,9 @@ class UserListScreen extends StatelessWidget {
   const UserListScreen({super.key});
 
   Future<void> _addUser(BuildContext context, UserListViewModel vm) async {
-    final created = await Navigator.of(context).push<AppUser>(
-      MaterialPageRoute(builder: (_) => const UserFormScreen()),
-    );
+    final created = await Navigator.of(
+      context,
+    ).push<AppUser>(MaterialPageRoute(builder: (_) => const UserFormScreen()));
     if (created != null) {
       vm.applyNewUser(created);
       if (context.mounted) {
@@ -42,6 +43,19 @@ class UserListScreen extends StatelessWidget {
           UserListViewModel(repository: Locator.userRepository),
       onModelReady: (vm) => vm.load(),
       builder: (context, vm, _) {
+        if (vm.loadMoreError != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                behavior: SnackBarBehavior.floating,
+                backgroundColor: AppColors.primaryDark,
+                content: Text(vm.loadMoreError!),
+              ),
+            );
+            vm.clearLoadMoreError();
+          });
+        }
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
@@ -50,9 +64,15 @@ class UserListScreen extends StatelessWidget {
               child: const Text(
                 'User List',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
+            iconTheme: const IconThemeData(
+              color: Colors.black, // Back button color
+            ),
+            actionsIconTheme: const IconThemeData(color: Colors.black),
           ),
           floatingActionButton: FloatingActionButton.extended(
             backgroundColor: AppColors.primary,
@@ -71,9 +91,7 @@ class UserListScreen extends StatelessWidget {
                     const SizedBox(height: 14),
                     Entrance(
                       delay: const Duration(milliseconds: 60),
-                      child: _SearchField(
-                        onChanged: vm.search,
-                      ),
+                      child: _SearchField(onChanged: vm.search),
                     ),
                     const SizedBox(height: 12),
                     Entrance(
@@ -154,25 +172,22 @@ class _Body extends StatelessWidget {
       );
     }
 
-    return RefreshIndicator(
-      color: AppColors.primary,
+    final users = vm.users;
+    return PagedListView(
+      padding: const EdgeInsets.only(top: 6, bottom: 96),
+      itemCount: users.length,
+      hasMore: vm.hasMore,
+      isLoadingMore: vm.isLoadingMore,
+      onLoadMore: vm.loadMore,
       onRefresh: vm.refresh,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(top: 6, bottom: 96),
-        itemCount: vm.users.length,
-        separatorBuilder: (context, index) => const SizedBox(height: 12),
-        itemBuilder: (context, i) {
-          final user = vm.users[i];
-          return Entrance(
-            delay: Duration(milliseconds: 30 * (i.clamp(0, 8))),
-            child: _UserTile(
-              user: user,
-              onEdit: () => _editUser(context, user),
-            ),
-          );
-        },
-      ),
+      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      itemBuilder: (context, i) {
+        final user = users[i];
+        return Entrance(
+          delay: Duration(milliseconds: 30 * (i.clamp(0, 8))),
+          child: _UserTile(user: user, onEdit: () => _editUser(context, user)),
+        );
+      },
     );
   }
 }
@@ -215,10 +230,7 @@ class _SummaryBar extends StatelessWidget {
             color: cosmic.textPrimary,
           ),
         ),
-        Text(
-          label,
-          style: TextStyle(fontSize: 11, color: cosmic.textMuted),
-        ),
+        Text(label, style: TextStyle(fontSize: 11, color: cosmic.textMuted)),
       ],
     );
   }
@@ -249,8 +261,9 @@ class _SearchField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide:
-              BorderSide(color: AppColors.primary.withValues(alpha: 0.7)),
+          borderSide: BorderSide(
+            color: AppColors.primary.withValues(alpha: 0.7),
+          ),
         ),
       ),
     );
@@ -274,15 +287,18 @@ class _FilterChips extends StatelessWidget {
               onTap: () => onSelected(f),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
                   gradient: f == selected ? AppColors.primaryGradient : null,
                   color: f == selected
                       ? null
                       : Colors.white.withValues(
-                          alpha: cosmic.isLight ? 0.5 : 0.05),
+                          alpha: cosmic.isLight ? 0.5 : 0.05,
+                        ),
                   border: Border.all(
                     color: f == selected
                         ? Colors.transparent
@@ -350,8 +366,11 @@ class _UserTile extends StatelessWidget {
             onPressed: onEdit,
             visualDensity: VisualDensity.compact,
             tooltip: 'Edit ${user.name}',
-            icon: const Icon(Icons.edit_outlined,
-                size: 19, color: AppColors.primary),
+            icon: const Icon(
+              Icons.edit_outlined,
+              size: 19,
+              color: AppColors.primary,
+            ),
           ),
         ],
       ),
@@ -389,8 +408,7 @@ class _RoleFilterBar extends StatelessWidget {
               gradient: active ? AppColors.primaryGradient : null,
               color: active
                   ? null
-                  : Colors.white
-                      .withValues(alpha: cosmic.isLight ? 0.5 : 0.05),
+                  : Colors.white.withValues(alpha: cosmic.isLight ? 0.5 : 0.05),
               border: Border.all(
                 color: active ? Colors.transparent : cosmic.cardStroke,
               ),
@@ -416,14 +434,16 @@ class _RoleFilterBar extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(right: 6, top: 6),
-            child: Icon(Icons.badge_outlined,
-                size: 15, color: cosmic.textMuted),
+            child: Icon(
+              Icons.badge_outlined,
+              size: 15,
+              color: cosmic.textMuted,
+            ),
           ),
           chip('Any role', selected == null, () => onSelected(null)),
           for (final role in UserRole.values)
             chip(role.label, selected == role, () => onSelected(role)),
-          if (showClear)
-            chip('✕ Clear', false, onClear),
+          if (showClear) chip('✕ Clear', false, onClear),
         ],
       ),
     );
@@ -488,7 +508,9 @@ class _RoleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.primary : CosmicTheme.of(context).textMuted;
+    final color = active
+        ? AppColors.primary
+        : CosmicTheme.of(context).textMuted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
@@ -556,7 +578,9 @@ class _CenteredMessage extends StatelessWidget {
                   foregroundColor: Colors.white,
                   backgroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 22, vertical: 10),
+                    horizontal: 22,
+                    vertical: 10,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),

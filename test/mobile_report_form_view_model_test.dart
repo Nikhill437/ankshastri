@@ -5,6 +5,7 @@ import 'package:ankshastri/data/models/generated_report.dart';
 import 'package:ankshastri/data/models/main_report.dart';
 import 'package:ankshastri/data/models/mini_report.dart';
 import 'package:ankshastri/data/models/mobile_report.dart';
+import 'package:ankshastri/data/models/paged_result.dart';
 import 'package:ankshastri/data/repositories/report_repository.dart';
 import 'package:ankshastri/viewmodels/mobile_report_form_view_model.dart';
 
@@ -12,7 +13,11 @@ class _CapturingRepository implements ReportRepository {
   MobileReport? created;
 
   @override
-  Future<List<GeneratedReport>> getReports() async => const [];
+  Future<PagedResult<GeneratedReport>> getReports({
+    int page = 1,
+    int limit = 20,
+  }) async =>
+      const PagedResult(items: [], page: 1, totalPages: 1, totalRecords: 0);
 
   @override
   Future<GeneratedReport> generate({

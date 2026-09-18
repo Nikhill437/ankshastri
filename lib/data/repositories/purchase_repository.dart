@@ -1,13 +1,20 @@
+import 'package:dio/dio.dart';
+
+import '../../core/network/api_config.dart';
+import '../models/paged_result.dart';
 import '../models/purchase_record.dart';
 
 /// Data-source contract for the Report Purchase list (Modules › Purchase).
 abstract class PurchaseRepository {
-  Future<List<PurchaseRecord>> getPurchases();
+  Future<PagedResult<PurchaseRecord>> getPurchases({int page = 1, int limit = 20});
 
-  /// Records a new report purchase and returns the stored row (with its number).
+  /// Records a new report purchase and returns the stored row (with its
+  /// auto-generated, unique purchase number).
   Future<PurchaseRecord> createPurchase({
     required int userId,
     String? studentName,
+    DateTime? date,
+    List<PurchaseReportItem> items = const [],
   });
 }
 
@@ -18,24 +25,35 @@ class InMemoryPurchaseRepository implements PurchaseRepository {
   int _nextNumber = 331;
 
   @override
-  Future<List<PurchaseRecord>> getPurchases() async {
+  Future<PagedResult<PurchaseRecord>> getPurchases({
+    int page = 1,
+    int limit = 20,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    return List<PurchaseRecord>.unmodifiable(_purchases);
+    return PagedResult(
+      items: List<PurchaseRecord>.unmodifiable(_purchases),
+      page: 1,
+      totalPages: 1,
+      totalRecords: _purchases.length,
+    );
   }
 
   @override
   Future<PurchaseRecord> createPurchase({
     required int userId,
     String? studentName,
+    DateTime? date,
+    List<PurchaseReportItem> items = const [],
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 800));
     final record = PurchaseRecord(
       purchaseNo: 'FY/2021-22/${_nextNumber++}',
-      date: DateTime.now(),
+      date: date ?? DateTime.now(),
       userId: userId,
       studentName: (studentName != null && studentName.trim().isNotEmpty)
           ? studentName.trim()
           : null,
+      items: items,
     );
     _purchases.insert(0, record);
     return record;
@@ -99,4 +117,79 @@ class InMemoryPurchaseRepository implements PurchaseRepository {
         date: DateTime(2026, 1, 20),
         userId: 345),
   ];
+}
+
+/// Talks to `/purchase/list` with Dio.
+///
+/// `createPurchase` has no real endpoint yet, so it still delegates to an
+/// in-memory fallback — a new purchase is only reflected locally (via
+/// [PurchaseViewModel.createPurchase]) until a real create API exists.
+class ApiPurchaseRepository implements PurchaseRepository {
+  ApiPurchaseRepository({required this.dio});
+
+  final Dio dio;
+  final InMemoryPurchaseRepository _fallback = InMemoryPurchaseRepository();
+
+  @override
+  Future<PagedResult<PurchaseRecord>> getPurchases({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final response = await dio.post<Map<String, dynamic>>(
+        ApiConfig.purchaseList,
+        queryParameters: {'page': page, 'limit': limit},
+      );
+      final body = response.data ?? const {};
+      final rows = (body['data'] as List?) ?? const [];
+
+      final items = rows
+          .cast<Map<String, dynamic>>()
+          .map(PurchaseRecord.fromApiJson)
+          .whereType<PurchaseRecord>()
+          .toList();
+
+      return PagedResult.fromApiBody(
+        body: body,
+        items: items,
+        requestedPage: page,
+        requestedLimit: limit,
+      );
+    } on DioException catch (e) {
+      throw Exception(_messageFor(e));
+    }
+  }
+
+  @override
+  Future<PurchaseRecord> createPurchase({
+    required int userId,
+    String? studentName,
+    DateTime? date,
+    List<PurchaseReportItem> items = const [],
+  }) =>
+      _fallback.createPurchase(
+        userId: userId,
+        studentName: studentName,
+        date: date,
+        items: items,
+      );
+
+  String _messageFor(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return 'The server took too long to respond. Try again.';
+      case DioExceptionType.connectionError:
+        return 'Could not reach the server. Check your connection.';
+      case DioExceptionType.badResponse:
+        final code = e.response?.statusCode;
+        final serverMsg = (e.response?.data is Map)
+            ? (e.response!.data['message'] as String?)
+            : null;
+        return serverMsg ?? 'Could not load purchases (error $code).';
+      default:
+        return 'Something went wrong. Please try again.';
+    }
+  }
 }

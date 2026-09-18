@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/app_user.dart';
+import '../data/models/picked_image.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import '../viewmodels/user_form_view_model.dart';
@@ -22,9 +23,16 @@ class UserFormScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return ViewModelBuilder<UserFormViewModel>(
       viewModelBuilder: () => user == null
-          ? UserFormViewModel.create(repository: Locator.userRepository)
+          ? UserFormViewModel.create(
+              repository: Locator.userRepository,
+              lookupRepository: Locator.lookupRepository,
+            )
           : UserFormViewModel.edit(
-              repository: Locator.userRepository, user: user!),
+              repository: Locator.userRepository,
+              lookupRepository: Locator.lookupRepository,
+              user: user!,
+            ),
+      onModelReady: (vm) => vm.loadUserRoles(),
       builder: (context, vm, _) {
         return Scaffold(
           extendBodyBehindAppBar: true,
@@ -32,16 +40,16 @@ class UserFormScreen extends StatelessWidget {
             leadingWidth: 78,
             leading: TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              child: Text('Close',
-                  style:
-                      TextStyle(color: CosmicTheme.of(context).textMuted)),
+              child: Text('Close', style: TextStyle(color: Colors.black)),
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: Text(
                 vm.screenTitle,
                 style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
             actions: [
@@ -50,7 +58,9 @@ class UserFormScreen extends StatelessWidget {
                 child: Text(
                   vm.isBusy ? 'Saving…' : 'Save',
                   style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w700),
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
@@ -60,8 +70,13 @@ class UserFormScreen extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
-                  const Entrance(child: _PhotoPicker()),
+                  Entrance(child: _PhotoPicker(vm: vm)),
                   const SizedBox(height: 18),
+                  Entrance(
+                    delay: const Duration(milliseconds: 40),
+                    child: _MediaSection(vm: vm),
+                  ),
+                  const SizedBox(height: 14),
                   Entrance(
                     delay: const Duration(milliseconds: 50),
                     child: _RegistrationSection(vm: vm),
@@ -154,29 +169,59 @@ class _RegistrationSection extends StatelessWidget {
           activeSubtitle: 'Active — can sign in',
           inactiveSubtitle: 'Inactive — suspended',
         ),
-        AppDropdownField<UserRole>(
-          label: 'User Role',
-          required: true,
-          hint: 'Select User Role',
-          value: vm.role,
-          items: UserRole.values,
-          itemLabel: (v) => v.label,
-          onChanged: vm.setRole,
-        ),
-        AppDropdownField<String>(
+        if (vm.isLoadingRoles)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          )
+        else
+          AppDropdownField<UserRoleOption>(
+            label: 'User Role',
+            required: true,
+            hint: 'Select User Role',
+            value: vm.roleOption,
+            items: vm.roleOptions,
+            itemLabel: (v) => v.roleName,
+            onChanged: vm.setRoleOption,
+          ),
+        if (vm.rolesError != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: FormErrorText(vm.rolesError!),
+          ),
+        AppDropdownField<CompanyOption>(
           label: 'Assign Company / Branch',
           required: true,
           hint: 'Select Company',
-          value: vm.company,
-          items: UserFormViewModel.companies,
-          itemLabel: (v) => v,
-          onChanged: vm.setCompany,
+          value: vm.companyOption,
+          items: UserFormViewModel.companyOptions,
+          itemLabel: (v) => v.name,
+          onChanged: vm.setCompanyOption,
         ),
         AppTextField(
           label: 'Awards',
           initialValue: vm.awards,
           onChanged: vm.setAwards,
           maxLines: 2,
+        ),
+        AppTextField(
+          label: 'Expertise',
+          initialValue: vm.expertise,
+          onChanged: vm.setExpertise,
+          maxLines: 3,
+        ),
+        AppTextField(
+          label: 'About Us',
+          initialValue: vm.aboutUs,
+          onChanged: vm.setAboutUs,
+          maxLines: 3,
+        ),
+        AppToggleRow(
+          label: 'Show on Website',
+          value: vm.showOnWebsite,
+          onChanged: vm.setShowOnWebsite,
         ),
       ],
     );
@@ -289,10 +334,12 @@ class _PhoneField extends StatelessWidget {
                   dropdownColor: cosmic.isLight
                       ? const Color(0xFFF3EAFB)
                       : AppColors.cardTop,
-                  icon: Icon(Icons.keyboard_arrow_down,
-                      color: cosmic.textMuted, size: 18),
-                  style:
-                      TextStyle(color: cosmic.textPrimary, fontSize: 13.5),
+                  icon: Icon(
+                    Icons.keyboard_arrow_down,
+                    color: cosmic.textMuted,
+                    size: 18,
+                  ),
+                  style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5),
                   items: [
                     for (final code in UserFormViewModel.dialCodes)
                       DropdownMenuItem(value: code, child: Text(code)),
@@ -307,10 +354,8 @@ class _PhoneField extends StatelessWidget {
                   onChanged: onNumberChanged,
                   keyboardType: TextInputType.phone,
                   cursorColor: AppColors.primary,
-                  style:
-                      TextStyle(color: cosmic.textPrimary, fontSize: 14),
-                  decoration:
-                      appFieldDecoration(context, hint: 'Number'),
+                  style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+                  decoration: appFieldDecoration(context, hint: 'Number'),
                 ),
               ),
             ],
@@ -322,30 +367,38 @@ class _PhoneField extends StatelessWidget {
 }
 
 class _PhotoPicker extends StatelessWidget {
-  const _PhotoPicker();
+  const _PhotoPicker({required this.vm});
+  final UserFormViewModel vm;
 
   @override
   Widget build(BuildContext context) {
+    final photo = vm.photo;
     return Center(
       child: GestureDetector(
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            behavior: SnackBarBehavior.floating,
-            content: Text('Photo upload is not available yet.'),
-          ),
-        ),
+        onTap: vm.pickPhoto,
         child: Stack(
           clipBehavior: Clip.none,
           children: [
             Container(
               width: 108,
               height: 108,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                gradient: AppColors.avatarGradient,
+                gradient: photo == null ? AppColors.avatarGradient : null,
+                image: photo == null
+                    ? null
+                    : DecorationImage(
+                        image: MemoryImage(photo.bytes),
+                        fit: BoxFit.cover,
+                      ),
               ),
-              child: const Icon(Icons.photo_camera_outlined,
-                  color: Colors.white, size: 34),
+              child: photo == null
+                  ? const Icon(
+                      Icons.photo_camera_outlined,
+                      color: Colors.white,
+                      size: 34,
+                    )
+                  : null,
             ),
             Positioned(
               right: -2,
@@ -356,14 +409,112 @@ class _PhotoPicker extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: Colors.white,
                   border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.3)),
+                    color: AppColors.primary.withValues(alpha: 0.3),
+                  ),
                 ),
-                child: const Icon(Icons.edit,
-                    size: 15, color: AppColors.primary),
+                child: const Icon(
+                  Icons.edit,
+                  size: 15,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MediaSection extends StatelessWidget {
+  const _MediaSection({required this.vm});
+  final UserFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return CollapsibleSection(
+      title: 'Logo & Cover Image',
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _ImageTile(
+                label: 'Logo',
+                image: vm.logo,
+                aspectRatio: 1,
+                onTap: vm.pickLogo,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 2,
+              child: _ImageTile(
+                label: 'Profile Cover Image',
+                image: vm.coverImage,
+                aspectRatio: 2,
+                onTap: vm.pickCoverImage,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+class _ImageTile extends StatelessWidget {
+  const _ImageTile({
+    required this.label,
+    required this.image,
+    required this.aspectRatio,
+    required this.onTap,
+  });
+
+  final String label;
+  final PickedImage? image;
+  final double aspectRatio;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(label),
+          AspectRatio(
+            aspectRatio: aspectRatio,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onTap,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: cosmic.cardStroke),
+                  image: image == null
+                      ? null
+                      : DecorationImage(
+                          image: MemoryImage(image!.bytes),
+                          fit: BoxFit.cover,
+                        ),
+                ),
+                child: image == null
+                    ? Center(
+                        child: Icon(
+                          Icons.add_photo_alternate_outlined,
+                          color: cosmic.textMuted,
+                          size: 26,
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

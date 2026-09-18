@@ -1,12 +1,16 @@
+import 'package:dio/dio.dart';
+
+import '../../core/network/api_config.dart';
 import '../models/case_paper.dart';
 import '../models/generated_report.dart';
 import '../models/main_report.dart';
 import '../models/mini_report.dart';
 import '../models/mobile_report.dart';
+import '../models/paged_result.dart';
 
 /// Data-source contract for the Generate Reports module.
 abstract class ReportRepository {
-  Future<List<GeneratedReport>> getReports();
+  Future<PagedResult<GeneratedReport>> getReports({int page = 1, int limit = 20});
 
   Future<GeneratedReport> generate({
     required ReportKind kind,
@@ -32,9 +36,17 @@ class InMemoryReportRepository implements ReportRepository {
   int _counter = 0;
 
   @override
-  Future<List<GeneratedReport>> getReports() async {
+  Future<PagedResult<GeneratedReport>> getReports({
+    int page = 1,
+    int limit = 20,
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
-    return List<GeneratedReport>.unmodifiable(_reports);
+    return PagedResult(
+      items: List<GeneratedReport>.unmodifiable(_reports),
+      page: 1,
+      totalPages: 1,
+      totalRecords: _reports.length,
+    );
   }
 
   @override
@@ -194,4 +206,89 @@ class InMemoryReportRepository implements ReportRepository {
       pages: 22,
     ),
   ];
+}
+
+/// Talks to `/reports/list` with Dio.
+///
+/// The create endpoints (`generate` / `createXxxReport`) haven't been provided
+/// yet, so those still delegate to an in-memory fallback — new reports made
+/// through the forms are only reflected locally (via
+/// [ReportListViewModel.applyNewReport]) until a real create API exists.
+class ApiReportRepository implements ReportRepository {
+  ApiReportRepository({required this.dio});
+
+  final Dio dio;
+  final InMemoryReportRepository _fallback = InMemoryReportRepository();
+
+  @override
+  Future<PagedResult<GeneratedReport>> getReports({
+    int page = 1,
+    int limit = 20,
+  }) async {
+    try {
+      final response = await dio.post<Map<String, dynamic>>(
+        ApiConfig.reportsList,
+        queryParameters: {'page': page, 'limit': limit},
+      );
+      final body = response.data ?? const {};
+      final rows = (body['data'] as List?) ?? const [];
+
+      final items = rows
+          .cast<Map<String, dynamic>>()
+          .map(GeneratedReport.fromApiJson)
+          .whereType<GeneratedReport>()
+          .toList();
+
+      return PagedResult.fromApiBody(
+        body: body,
+        items: items,
+        requestedPage: page,
+        requestedLimit: limit,
+      );
+    } on DioException catch (e) {
+      throw Exception(_messageFor(e));
+    }
+  }
+
+  @override
+  Future<GeneratedReport> generate({
+    required ReportKind kind,
+    required String clientName,
+  }) =>
+      _fallback.generate(kind: kind, clientName: clientName);
+
+  @override
+  Future<GeneratedReport> createCasePaper(CasePaper paper) =>
+      _fallback.createCasePaper(paper);
+
+  @override
+  Future<GeneratedReport> createMobileReport(MobileReport report) =>
+      _fallback.createMobileReport(report);
+
+  @override
+  Future<GeneratedReport> createMiniReport(MiniReport report) =>
+      _fallback.createMiniReport(report);
+
+  @override
+  Future<GeneratedReport> createMainReport(MainReport report) =>
+      _fallback.createMainReport(report);
+
+  String _messageFor(DioException e) {
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+        return 'The server took too long to respond. Try again.';
+      case DioExceptionType.connectionError:
+        return 'Could not reach the server. Check your connection.';
+      case DioExceptionType.badResponse:
+        final code = e.response?.statusCode;
+        final serverMsg = (e.response?.data is Map)
+            ? (e.response!.data['message'] as String?)
+            : null;
+        return serverMsg ?? 'Could not load reports (error $code).';
+      default:
+        return 'Something went wrong. Please try again.';
+    }
+  }
 }

@@ -19,7 +19,7 @@ class ReportSummary {
     required this.title,
     required this.total,
     required this.thisMonth,
-    required this.lastWeek,
+    required this.thisWeek,
     required this.remaining,
   });
 
@@ -27,7 +27,22 @@ class ReportSummary {
   final String title;
   final int total;
   final int thisMonth;
-  final int lastWeek;
+  final int thisWeek;
+  final int remaining;
+}
+
+/// Totals across every report kind, from `/dashboard/getReportsCountAdmin`.
+class AllReportsSummary {
+  const AllReportsSummary({
+    required this.total,
+    required this.thisMonth,
+    required this.thisWeek,
+    required this.remaining,
+  });
+
+  final int total;
+  final int thisMonth;
+  final int thisWeek;
   final int remaining;
 }
 
@@ -38,6 +53,7 @@ class DashboardData {
     required this.reports,
     required this.calculators,
     this.isPremium = false,
+    this.allReports,
   });
 
   final String userName;
@@ -45,4 +61,5 @@ class DashboardData {
   final List<ReportSummary> reports;
   final List<CalculatorKind> calculators;
   final bool isPremium;
+  final AllReportsSummary? allReports;
 }

@@ -72,5 +72,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- Required by image_picker for the User Registration form's Photo / Logo / Cover pickers. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Ankshastry needs access to your photo library to set a user's photo, logo or cover image.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ankshastry needs camera access to take a photo for a user's photo, logo or cover image.</string>
 </dict>
 </plist>

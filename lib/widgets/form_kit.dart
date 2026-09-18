@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import 'glass_card.dart';
@@ -39,10 +40,10 @@ class FieldLabel extends StatelessWidget {
       child: RichText(
         text: TextSpan(
           text: text,
-          style: TextStyle(
+          style: GoogleFonts.poppins(
             fontSize: 12.5,
             fontWeight: FontWeight.w600,
-            color: CosmicTheme.of(context).textMuted,
+            color: Colors.black,
           ),
           children: required
               ? const [
@@ -80,7 +81,6 @@ class AppTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cosmic = CosmicTheme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -93,7 +93,7 @@ class AppTextField extends StatelessWidget {
             keyboardType: keyboardType,
             maxLines: maxLines,
             cursorColor: AppColors.primary,
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+            style: TextStyle(color: Colors.black, fontSize: 14),
             decoration: appFieldDecoration(context, hint: hint),
           ),
         ],
@@ -124,7 +124,7 @@ class AppDateField extends StatelessWidget {
     final text = value == null
         ? hint
         : '${value!.day.toString().padLeft(2, '0')}/'
-            '${value!.month.toString().padLeft(2, '0')}/${value!.year}';
+              '${value!.month.toString().padLeft(2, '0')}/${value!.year}';
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -143,8 +143,9 @@ class AppDateField extends StatelessWidget {
                 lastDate: now,
                 builder: (context, child) => Theme(
                   data: Theme.of(context).copyWith(
-                    colorScheme:
-                        const ColorScheme.light(primary: AppColors.primary),
+                    colorScheme: const ColorScheme.light(
+                      primary: AppColors.primary,
+                    ),
                   ),
                   child: child!,
                 ),
@@ -166,8 +167,11 @@ class AppDateField extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Icon(Icons.calendar_today_outlined,
-                      size: 17, color: cosmic.textMuted),
+                  Icon(
+                    Icons.calendar_today_outlined,
+                    size: 17,
+                    color: cosmic.textMuted,
+                  ),
                 ],
               ),
             ),
@@ -211,18 +215,18 @@ class AppDropdownField<T> extends StatelessWidget {
             initialValue: value,
             isExpanded: true,
             decoration: appFieldDecoration(context),
-            hint: Text(hint,
-                style: TextStyle(color: cosmic.textMuted, fontSize: 14)),
-            dropdownColor:
-                cosmic.isLight ? const Color(0xFFF3EAFB) : AppColors.cardTop,
+            hint: Text(
+              hint,
+              style: TextStyle(color: cosmic.textMuted, fontSize: 14),
+            ),
+            dropdownColor: cosmic.isLight
+                ? const Color(0xFFF3EAFB)
+                : AppColors.cardTop,
             icon: Icon(Icons.keyboard_arrow_down, color: cosmic.textMuted),
             style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
             items: [
               for (final item in items)
-                DropdownMenuItem<T>(
-                  value: item,
-                  child: Text(itemLabel(item)),
-                ),
+                DropdownMenuItem<T>(value: item, child: Text(itemLabel(item))),
             ],
             onChanged: onChanged,
           ),
@@ -264,9 +268,10 @@ class AppToggleRow extends StatelessWidget {
               children: [
                 FieldLabel(label, required: required),
                 if (subtitle != null)
-                  Text(subtitle,
-                      style:
-                          TextStyle(fontSize: 11, color: cosmic.textMuted)),
+                  Text(
+                    subtitle,
+                    style: TextStyle(fontSize: 11, color: cosmic.textMuted),
+                  ),
               ],
             ),
           ),
@@ -292,9 +297,10 @@ class FormErrorText extends StatelessWidget {
         const Icon(Icons.error_outline, color: Color(0xFFE0567B), size: 18),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(message,
-              style:
-                  const TextStyle(color: Color(0xFFE0567B), fontSize: 12.5)),
+          child: Text(
+            message,
+            style: const TextStyle(color: Color(0xFFE0567B), fontSize: 12.5),
+          ),
         ),
       ],
     );
@@ -348,7 +354,9 @@ class RepeatableSection extends StatelessWidget {
                         keyboardType: keyboardType,
                         cursorColor: AppColors.primary,
                         style: TextStyle(
-                            color: cosmic.textPrimary, fontSize: 14),
+                          color: cosmic.textPrimary,
+                          fontSize: 14,
+                        ),
                         decoration: appFieldDecoration(context),
                         onChanged: (v) => onChanged(i, v),
                       ),
@@ -356,14 +364,20 @@ class RepeatableSection extends StatelessWidget {
                     if (values.length > 1)
                       IconButton(
                         onPressed: () => onRemove(i),
-                        icon: const Icon(Icons.remove_circle_outline,
-                            color: Color(0xFFE0567B), size: 20),
+                        icon: const Icon(
+                          Icons.remove_circle_outline,
+                          color: Color(0xFFE0567B),
+                          size: 20,
+                        ),
                       ),
                     if (i == values.length - 1)
                       IconButton(
                         onPressed: onAdd,
-                        icon: const Icon(Icons.add_circle,
-                            color: Color(0xFF3CCB7F), size: 22),
+                        icon: const Icon(
+                          Icons.add_circle,
+                          color: Color(0xFF3CCB7F),
+                          size: 22,
+                        ),
                       ),
                   ],
                 ),
@@ -375,8 +389,7 @@ class RepeatableSection extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
               helperText!,
-              style:
-                  const TextStyle(color: Color(0xFFE0567B), fontSize: 11.5),
+              style: const TextStyle(color: Color(0xFFE0567B), fontSize: 11.5),
             ),
           ),
       ],
@@ -433,8 +446,10 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
                   AnimatedRotation(
                     turns: _open ? 0.5 : 0,
                     duration: const Duration(milliseconds: 200),
-                    child:
-                        Icon(Icons.keyboard_arrow_up, color: cosmic.textMuted),
+                    child: Icon(
+                      Icons.keyboard_arrow_up,
+                      color: cosmic.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -446,8 +461,9 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [const SizedBox(height: 6), ...widget.children],
             ),
-            crossFadeState:
-                _open ? CrossFadeState.showSecond : CrossFadeState.showFirst,
+            crossFadeState: _open
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
             duration: const Duration(milliseconds: 220),
             sizeCurve: Curves.easeInOut,
           ),

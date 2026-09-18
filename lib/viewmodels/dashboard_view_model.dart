@@ -16,6 +16,7 @@ class DashboardViewModel extends BaseViewModel {
   bool get isPremium => _data?.isPremium ?? false;
   List<ReportSummary> get reports => _data?.reports ?? const [];
   List<CalculatorKind> get calculators => _data?.calculators ?? const [];
+  AllReportsSummary? get allReports => _data?.allReports;
 
   String get initials {
     final parts = userName

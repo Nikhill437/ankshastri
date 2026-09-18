@@ -81,6 +81,14 @@ class _Content extends StatelessWidget {
             child: _Calculators(items: vm.calculators),
           ),
           const SizedBox(height: 18),
+          if (vm.allReports != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Entrance(
+                delay: const Duration(milliseconds: 150),
+                child: _allReportsCard(vm.allReports!),
+              ),
+            ),
           ...vm.reports.asMap().entries.map(
             (e) => Padding(
               padding: const EdgeInsets.only(bottom: 16),
@@ -92,6 +100,20 @@ class _Content extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  static ReportCard _allReportsCard(AllReportsSummary r) {
+    return ReportCard(
+      title: 'All Reports',
+      icon: Icons.summarize_outlined,
+      accent: AppColors.primary,
+      stats: [
+        ReportStat('${r.total}', 'Total'),
+        ReportStat('${r.thisMonth}', 'This Month'),
+        ReportStat('${r.thisWeek}', 'This Week'),
+        ReportStat('${r.remaining}', 'Remaining', highlight: true),
+      ],
     );
   }
 
@@ -109,7 +131,7 @@ class _Content extends StatelessWidget {
       stats: [
         ReportStat('${r.total}', 'Total'),
         ReportStat('${r.thisMonth}', 'This Month'),
-        ReportStat('${r.lastWeek}', 'Last Week'),
+        ReportStat('${r.thisWeek}', 'This Week'),
         ReportStat('${r.remaining}', 'Remaining', highlight: true),
       ],
     );
