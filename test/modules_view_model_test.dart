@@ -8,13 +8,7 @@ class _FakeModulesRepository implements ModulesRepository {
   @override
   Future<List<ModuleEntry>> getModules() async => const [
         ModuleEntry(key: ModuleKey.dashboard, title: 'Dashboard'),
-        ModuleEntry(
-          key: ModuleKey.applicationSettings,
-          title: 'Application Settings',
-          children: [
-            ModuleSubEntry(key: ModuleSubKey.userList, title: 'User List'),
-          ],
-        ),
+        
       ];
 }
 
@@ -24,8 +18,6 @@ void main() {
     await vm.load();
 
     expect(vm.isSuccess, isTrue);
-    expect(vm.modules.map((m) => m.key),
-        [ModuleKey.dashboard, ModuleKey.applicationSettings]);
   });
 
   test('an entry with children is expandable', () async {

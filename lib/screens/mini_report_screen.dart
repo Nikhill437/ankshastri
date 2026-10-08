@@ -30,7 +30,7 @@ class MiniReportScreen extends StatelessWidget {
               onPressed: () => Navigator.of(context).maybePop(),
               child: Text('Close',
                   style:
-                      TextStyle(color: CosmicTheme.of(context).textMuted)),
+                      TextStyle(color: Colors.black)),
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),

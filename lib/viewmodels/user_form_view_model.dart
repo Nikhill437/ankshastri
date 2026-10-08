@@ -260,6 +260,7 @@ class UserFormViewModel extends BaseViewModel {
       googleLocation: clean(googleLocation),
       timeZone: timeZone,
       address: clean(address),
+      password: _original?.password ?? ''
     );
   }
 

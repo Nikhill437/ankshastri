@@ -77,7 +77,7 @@ AppUser _user(String id, String name) => AppUser(
       email: '$name@test.com',
       role: UserRole.member,
       isActive: true,
-      joinedOn: DateTime(2025, 1, 1),
+      joinedOn: DateTime(2025, 1, 1),password: ''
     );
 
 void main() {

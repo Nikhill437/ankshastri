@@ -31,6 +31,9 @@ class ReportListScreen extends StatelessWidget {
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
+            iconTheme: const IconThemeData(
+    color: Colors.black,
+  ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: const Text(
@@ -151,7 +154,7 @@ class _KindChooserSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
-                color: cosmic.textPrimary,
+                color: Colors.black,
               ),
             ),
             const SizedBox(height: 6),
@@ -192,7 +195,7 @@ class _KindChooserSheet extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
-                  color: cosmic.textPrimary,
+                  color: Colors.black,
                 ),
               ),
             ),

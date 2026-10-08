@@ -86,7 +86,7 @@ class InMemoryUserRepository implements UserRepository {
       email: 'kiran@ankshastry.com',
       role: UserRole.admin,
       isActive: true,
-      joinedOn: DateTime(2023, 2, 11),
+      joinedOn: DateTime(2023, 2, 11), password: '',
     ),
     AppUser(
       id: 'u2',
@@ -94,7 +94,7 @@ class InMemoryUserRepository implements UserRepository {
       email: 'ananya.d@ankshastry.com',
       role: UserRole.astrologer,
       isActive: true,
-      joinedOn: DateTime(2023, 6, 4),
+      joinedOn: DateTime(2023, 6, 4), password: '',
     ),
     AppUser(
       id: 'u3',
@@ -102,48 +102,9 @@ class InMemoryUserRepository implements UserRepository {
       email: 'rohan.iyer@ankshastry.com',
       role: UserRole.astrologer,
       isActive: true,
-      joinedOn: DateTime(2024, 1, 19),
+      joinedOn: DateTime(2024, 1, 19), password: '',
     ),
-    AppUser(
-      id: 'u4',
-      name: 'Meera Nair',
-      email: 'meera.nair@ankshastry.com',
-      role: UserRole.staff,
-      isActive: false,
-      joinedOn: DateTime(2024, 3, 28),
-    ),
-    AppUser(
-      id: 'u5',
-      name: 'Sahil Kapoor',
-      email: 'sahil.k@gmail.com',
-      role: UserRole.member,
-      isActive: true,
-      joinedOn: DateTime(2024, 8, 2),
-    ),
-    AppUser(
-      id: 'u6',
-      name: 'Priya Sharma',
-      email: 'priya.sharma@gmail.com',
-      role: UserRole.member,
-      isActive: true,
-      joinedOn: DateTime(2025, 1, 15),
-    ),
-    AppUser(
-      id: 'u7',
-      name: 'Vikram Rao',
-      email: 'vikram.rao@outlook.com',
-      role: UserRole.member,
-      isActive: false,
-      joinedOn: DateTime(2025, 4, 9),
-    ),
-    AppUser(
-      id: 'u8',
-      name: 'Fatima Sheikh',
-      email: 'fatima.sheikh@gmail.com',
-      role: UserRole.member,
-      isActive: true,
-      joinedOn: DateTime(2025, 7, 21),
-    ),
+    
   ];
 }
 
@@ -255,6 +216,7 @@ class ApiUserRepository implements UserRepository {
       'dateOfBirth': user.dateOfBirth == null
           ? ''
           : _formatDate(user.dateOfBirth!),
+      'password': user.password,
     };
     log('$path request fields: $fields, photo: ${photo?.filename}, '
         'logo: ${logo?.filename}, coverImage: ${coverImage?.filename}');

@@ -45,6 +45,7 @@ class AppUser {
     required this.role,
     required this.isActive,
     required this.joinedOn,
+    required this.password,
     this.roleId,
     this.roleName,
     this.username,
@@ -72,7 +73,7 @@ class AppUser {
   final UserRole role;
   final bool isActive;
   final DateTime joinedOn;
-
+  final String password;
   /// The real role from `/lookups/userRole/list`, set when the user was
   /// created/edited through the form. `null` for rows without that info yet
   /// (e.g. seeded fake data); [role] remains the legacy placeholder used for
@@ -145,6 +146,7 @@ class AppUser {
     String? googleLocation,
     String? timeZone,
     String? address,
+    String? password,
   }) =>
       AppUser(
         id: id ?? this.id,
@@ -172,6 +174,7 @@ class AppUser {
         googleLocation: googleLocation ?? this.googleLocation,
         timeZone: timeZone ?? this.timeZone,
         address: address ?? this.address,
+        password: password ?? this.password
       );
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
@@ -196,6 +199,7 @@ class AppUser {
         googleLocation: json['googleLocation'] as String?,
         timeZone: json['timeZone'] as String?,
         address: json['address'] as String?,
+        password: json['password'] as String,    
       );
 
   /// Parses one row of the `/users/list` response.
@@ -233,7 +237,8 @@ class AppUser {
         whatsappNumber: json['whatsappNo'] as String?,
         googleLocation: json['google_location'] as String?,
         timeZone: json['time_zone'] as String?,
-        address: json['address'] as String?,
+        address: json['address'] as String?, 
+        password: json['password'] as String,
       );
 
   Map<String, dynamic> toJson() => {

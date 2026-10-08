@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
@@ -69,6 +70,7 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.maxLines = 1,
     this.hint,
+    this.inputFormatters,
   });
 
   final String label;
@@ -78,6 +80,7 @@ class AppTextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final int maxLines;
   final String? hint;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -92,6 +95,7 @@ class AppTextField extends StatelessWidget {
             onChanged: onChanged,
             keyboardType: keyboardType,
             maxLines: maxLines,
+            inputFormatters: inputFormatters,
             cursorColor: AppColors.primary,
             style: TextStyle(color: Colors.black, fontSize: 14),
             decoration: appFieldDecoration(context, hint: hint),
@@ -321,6 +325,7 @@ class RepeatableSection extends StatelessWidget {
     required this.onRemove,
     this.helperText,
     this.keyboardType,
+    this.inputFormatters,
   });
 
   final String title;
@@ -331,6 +336,7 @@ class RepeatableSection extends StatelessWidget {
   final void Function(int index) onRemove;
   final String? helperText;
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -352,6 +358,7 @@ class RepeatableSection extends StatelessWidget {
                         key: ValueKey('$labelPrefix-$i-${values.length}'),
                         initialValue: values[i],
                         keyboardType: keyboardType,
+                        inputFormatters: inputFormatters,
                         cursorColor: AppColors.primary,
                         style: TextStyle(
                           color: cosmic.textPrimary,

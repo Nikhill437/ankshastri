@@ -38,6 +38,7 @@ AppUser _user(String name, {bool active = true}) => AppUser(
       role: UserRole.member,
       isActive: active,
       joinedOn: DateTime(2025, 1, 1),
+      password: ""
     );
 
 void main() {

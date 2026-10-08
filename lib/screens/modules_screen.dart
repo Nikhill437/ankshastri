@@ -87,8 +87,6 @@ class _ModuleTile extends StatelessWidget {
   static (IconData, Color) _style(ModuleKey key) => switch (key) {
         ModuleKey.dashboard =>
           (Icons.dashboard_outlined, AppColors.magenta),
-        ModuleKey.applicationSettings =>
-          (Icons.tune_outlined, AppColors.gold),
         ModuleKey.generateReports =>
           (Icons.auto_awesome_outlined, AppColors.magenta),
         ModuleKey.purchase =>
@@ -106,7 +104,6 @@ class _ModuleTile extends StatelessWidget {
         _push(context, const PurchaseScreen());
       case ModuleKey.logout:
         _push(context, const SettingsScreen());
-      case ModuleKey.applicationSettings:
         break;
     }
   }

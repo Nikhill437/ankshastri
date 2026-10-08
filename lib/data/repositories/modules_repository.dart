@@ -12,17 +12,6 @@ class InMemoryModulesRepository implements ModulesRepository {
   Future<List<ModuleEntry>> getModules() async => const [
         ModuleEntry(key: ModuleKey.dashboard, title: 'Dashboard'),
         ModuleEntry(
-          key: ModuleKey.applicationSettings,
-          title: 'Application Settings',
-          children: [
-            ModuleSubEntry(key: ModuleSubKey.userList, title: 'User List'),
-            ModuleSubEntry(
-                key: ModuleSubKey.preferences, title: 'Preferences'),
-            ModuleSubEntry(
-                key: ModuleSubKey.notifications, title: 'Notifications'),
-          ],
-        ),
-        ModuleEntry(
             key: ModuleKey.generateReports, title: 'Generate Reports'),
         ModuleEntry(key: ModuleKey.purchase, title: 'Purchase'),
         ModuleEntry(key: ModuleKey.logout, title: 'Logout'),

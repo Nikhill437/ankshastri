@@ -1,3 +1,5 @@
+import 'dart:developer';
+
 import 'package:dio/dio.dart';
 
 import '../../core/network/api_config.dart';
@@ -208,11 +210,12 @@ class InMemoryReportRepository implements ReportRepository {
   ];
 }
 
-/// Talks to `/reports/list` with Dio.
+/// Talks to `/reports/list`, `/reports/case-paper`, `/reports/mini-paper` and
+/// `/reports/mobile-paper` with Dio.
 ///
-/// The create endpoints (`generate` / `createXxxReport`) haven't been provided
-/// yet, so those still delegate to an in-memory fallback — new reports made
-/// through the forms are only reflected locally (via
+/// `generate` and `createMainReport` haven't been given a real create
+/// endpoint yet, so those still delegate to an in-memory fallback — new
+/// reports made through the Main Report form are only reflected locally (via
 /// [ReportListViewModel.applyNewReport]) until a real create API exists.
 class ApiReportRepository implements ReportRepository {
   ApiReportRepository({required this.dio});
@@ -258,22 +261,137 @@ class ApiReportRepository implements ReportRepository {
       _fallback.generate(kind: kind, clientName: clientName);
 
   @override
-  Future<GeneratedReport> createCasePaper(CasePaper paper) =>
-      _fallback.createCasePaper(paper);
+  Future<GeneratedReport> createCasePaper(CasePaper paper) async {
+    final fields = {
+      'record_type': 'casepaper',
+      'report_date': _formatDate(DateTime.now()),
+      'first_name': paper.name,
+      'last_name': paper.surname,
+      'birth_date': _formatDate(paper.dateOfBirth),
+      'middle_name': paper.middleName ?? '',
+      'nick_name': paper.nickname1 ?? '',
+      'opt_nick_name': paper.nickname2 ?? '',
+      'gender': paper.gender?.name ?? '',
+      'mobile_no': paper.mobileNumbers.join(', '),
+      'challenges': paper.challenges.join(', '),
+      'business_name': paper.businessNames.join(', '),
+      'favourable_number': paper.favourableNumbers ?? '',
+      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
+    };
+    final caseId = await _submitPaper(
+      ApiConfig.createCasePaper,
+      fields,
+      action: 'save the case paper',
+    );
+    return GeneratedReport(
+      id: caseId,
+      kind: ReportKind.casePaper,
+      clientName: paper.fullName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 6 + paper.challenges.length + paper.businessNames.length,
+    );
+  }
 
   @override
-  Future<GeneratedReport> createMobileReport(MobileReport report) =>
-      _fallback.createMobileReport(report);
+  Future<GeneratedReport> createMiniReport(MiniReport paper) async {
+    final fields = {
+      'record_type': 'mini_report',
+      'report_date': _formatDate(DateTime.now()),
+      'first_name': paper.name,
+      'last_name': paper.surname,
+      'birth_date': _formatDate(paper.dateOfBirth),
+      'middle_name': paper.middleName ?? '',
+      'nick_name': paper.nickname1 ?? '',
+      'opt_nick_name': paper.nickname2 ?? '',
+      'gender': paper.gender?.name ?? '',
+      'mobile_no': paper.mobileNumbers.join(', '),
+      'challenges': paper.challenges.join(', '),
+      'business_name': paper.businessNames.join(', '),
+      'report_layout': '${paper.frontCoverLayout}',
+      'report_layout_border': '${paper.borderLayout}',
+    };
+    final caseId = await _submitPaper(
+      ApiConfig.createMiniReport,
+      fields,
+      action: 'save the mini report',
+    );
+    return GeneratedReport(
+      id: caseId,
+      kind: ReportKind.mini,
+      clientName: paper.fullName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 8 + paper.challenges.length + paper.businessNames.length,
+    );
+  }
 
   @override
-  Future<GeneratedReport> createMiniReport(MiniReport report) =>
-      _fallback.createMiniReport(report);
+  Future<GeneratedReport> createMobileReport(MobileReport paper) async {
+    final fields = {
+      'record_type': 'mobile_report',
+      'report_date': _formatDate(DateTime.now()),
+      'first_name': paper.name,
+      'last_name': paper.surname,
+      'middle_name': paper.middleName ?? '',
+      'mobile_no': paper.mobileNumbers.join(', '),
+      'report_layout': '${paper.frontCoverLayout}',
+      'report_layout_border': '${paper.borderLayout}',
+    };
+    final caseId = await _submitPaper(
+      ApiConfig.createMobileReport,
+      fields,
+      action: 'save the mobile report',
+    );
+    return GeneratedReport(
+      id: caseId,
+      kind: ReportKind.mobile,
+      clientName: paper.fullName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 4 + paper.mobileNumbers.length,
+    );
+  }
 
   @override
   Future<GeneratedReport> createMainReport(MainReport report) =>
       _fallback.createMainReport(report);
 
-  String _messageFor(DioException e) {
+  /// Shared by the `/reports/case-paper`, `/reports/mini-paper` and
+  /// `/reports/mobile-paper` endpoints — they all take the same payload shape
+  /// and return `{success, message, data: {case_id}}`. Returns the new
+  /// `case_id` as a string, or throws with a user-facing message.
+  Future<String> _submitPaper(
+    String path,
+    Map<String, String> fields, {
+    required String action,
+  }) async {
+    log('$path request fields: $fields');
+    try {
+      final response = await dio.post<Map<String, dynamic>>(
+        path,
+        data: fields,
+      );
+      final body = response.data ?? const {};
+      log('$path response body: $body');
+      if (body['success'] != true) {
+        throw Exception(body['message'] as String? ?? 'Could not $action.');
+      }
+
+      final caseId = (body['data'] as Map?)?['case_id'];
+      return '$caseId';
+    } on DioException catch (e) {
+      log('$path error response body: ${e.response?.data}');
+      throw Exception(_messageFor(e, action: action));
+    }
+  }
+
+  String _formatDate(DateTime date) =>
+      '${date.year.toString().padLeft(4, '0')}-'
+      '${date.month.toString().padLeft(2, '0')}-'
+      '${date.day.toString().padLeft(2, '0')}';
+
+  String _messageFor(DioException e, {String action = 'load reports'}) {
     switch (e.type) {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
@@ -286,7 +404,7 @@ class ApiReportRepository implements ReportRepository {
         final serverMsg = (e.response?.data is Map)
             ? (e.response!.data['message'] as String?)
             : null;
-        return serverMsg ?? 'Could not load reports (error $code).';
+        return serverMsg ?? 'Could not $action (error $code).';
       default:
         return 'Something went wrong. Please try again.';
     }

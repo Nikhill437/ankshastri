@@ -2,7 +2,6 @@
 /// accent colour and navigation target.
 enum ModuleKey {
   dashboard,
-  applicationSettings,
   generateReports,
   purchase,
   logout,

@@ -4,7 +4,7 @@ class ApiConfig {
   ApiConfig._();
 
   /// Local test server. Change this for staging / production builds.
-  static const String baseUrl = 'http://192.168.1.110:3003';
+  static const String baseUrl = 'https://dev.ankshastrygurukul.com/AN-DEV-API';
 
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 20);
@@ -12,6 +12,9 @@ class ApiConfig {
   // --- Routes ---------------------------------------------------------
   static const String verifyUser = '/auth/verifyUser';
   static const String reportsList = '/reports/list';
+  static const String createCasePaper = '/reports/case-paper';
+  static const String createMiniReport = '/reports/mini-paper';
+  static const String createMobileReport = '/reports/mobile-paper';
   static const String usersList = '/users/list';
   static const String createUser = '/users/createUser';
   static const String updateUser = '/users/updateUser';

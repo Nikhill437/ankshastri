@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/case_paper.dart';
@@ -10,6 +11,23 @@ import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/form_kit.dart';
 import '../widgets/gradient_button.dart';
+
+/// Letters and spaces only — for name-ish fields (Name, Surname, nicknames).
+final List<TextInputFormatter> _lettersOnly = [
+  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z ]')),
+];
+
+/// Digits only, capped at 10 — for mobile number fields.
+final List<TextInputFormatter> _mobileNumberOnly = [
+  FilteringTextInputFormatter.digitsOnly,
+  LengthLimitingTextInputFormatter(10),
+];
+
+/// Digits with `,`/space separators — for comma-separated number lists
+/// (Favourable Numbers, Non Favourable Numbers).
+final List<TextInputFormatter> _digitsListOnly = [
+  FilteringTextInputFormatter.allow(RegExp(r'[0-9, ]')),
+];
 
 /// Generate Reports › Case Paper. Pops with the created [GeneratedReport], or
 /// `null` if the user backs out. Field set mirrors the platform's Case Paper
@@ -31,7 +49,7 @@ class CasePaperFormScreen extends StatelessWidget {
               onPressed: () => Navigator.of(context).maybePop(),
               child: Text('Close',
                   style:
-                      TextStyle(color: CosmicTheme.of(context).textMuted)),
+                      TextStyle(color: Colors.black)),
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
@@ -94,6 +112,7 @@ class CasePaperFormScreen extends StatelessWidget {
                       onAdd: vm.addMobileNumber,
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: _mobileNumberOnly,
                     ),
                   ),
                   if (vm.hasError) ...[
@@ -138,27 +157,32 @@ class _BasicInfoSection extends StatelessWidget {
           required: true,
           initialValue: vm.name,
           onChanged: vm.setName,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Middle Name',
           initialValue: vm.middleName,
           onChanged: vm.setMiddleName,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Surname',
           required: true,
           initialValue: vm.surname,
           onChanged: vm.setSurname,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Nickname 1',
           initialValue: vm.nickname1,
           onChanged: vm.setNickname1,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Nickname 2',
           initialValue: vm.nickname2,
           onChanged: vm.setNickname2,
+          inputFormatters: _lettersOnly,
         ),
         AppDropdownField<Gender>(
           label: 'Gender',
@@ -182,12 +206,14 @@ class _BasicInfoSection extends StatelessWidget {
           initialValue: vm.favourableNumbers,
           keyboardType: TextInputType.number,
           onChanged: vm.setFavourableNumbers,
+          inputFormatters: _digitsListOnly,
         ),
         AppTextField(
           label: 'Non Favourable Numbers',
           initialValue: vm.nonFavourableNumbers,
           keyboardType: TextInputType.number,
           onChanged: vm.setNonFavourableNumbers,
+          inputFormatters: _digitsListOnly,
         ),
       ],
     );

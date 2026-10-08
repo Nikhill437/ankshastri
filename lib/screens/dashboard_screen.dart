@@ -66,16 +66,6 @@ class _Content extends StatelessWidget {
         children: [
           Entrance(child: _Header(initials: vm.initials)),
           const SizedBox(height: 20),
-          const Entrance(
-            delay: Duration(milliseconds: 40),
-            child: _PremiumBanner(),
-          ),
-          const SizedBox(height: 16),
-          Entrance(
-            delay: const Duration(milliseconds: 60),
-            child: _Welcome(insight: vm.insight),
-          ),
-          const SizedBox(height: 20),
           Entrance(
             delay: const Duration(milliseconds: 120),
             child: _Calculators(items: vm.calculators),

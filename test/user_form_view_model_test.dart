@@ -68,7 +68,7 @@ final _existing = AppUser(
   username: 'kiran',
   company: 'Ankshastry Gurukul',
   companyId: 1,
-  mobileNumber: '9800000000',
+  mobileNumber: '9800000000',password: ""
 );
 
 void _fillRequired(UserFormViewModel vm) {
