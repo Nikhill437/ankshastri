@@ -84,4 +84,32 @@ void main() {
     vm.setDateOfBirth(DateTime(1990, 1, 29));
     expect(vm.numerology!.$1, 2);
   });
+
+  test('rejects a name or surname with non-alphabet characters', () async {
+    final vm = MiniReportFormViewModel(repository: _CapturingRepository());
+    vm.setName('Asha2');
+    vm.setSurname('Rao');
+    vm.setDateOfBirth(DateTime(1994, 3, 21));
+    vm.setChallenge(0, 'Health');
+
+    expect(await vm.save(), isFalse);
+    expect(vm.errorMessage, contains('alphabets'));
+  });
+
+  test('rejects a mobile number that is not exactly 10 digits', () async {
+    final repo = _CapturingRepository();
+    final vm = MiniReportFormViewModel(repository: repo);
+    vm.setName('Asha');
+    vm.setSurname('Rao');
+    vm.setDateOfBirth(DateTime(1994, 3, 21));
+    vm.setChallenge(0, 'Health');
+    vm.setMobileNumber(0, '12345');
+
+    expect(await vm.save(), isFalse);
+    expect(vm.errorMessage, contains('10 digit'));
+
+    vm.setMobileNumber(0, '9876543210');
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.mobileNumbers, ['9876543210']);
+  });
 }

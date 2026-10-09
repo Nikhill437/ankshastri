@@ -74,13 +74,38 @@ void main() {
     final vm = MobileReportFormViewModel(repository: repo);
     vm.setName('A');
     vm.setSurname('B');
-    vm.setMobileNumber(0, '9');
+    vm.setMobileNumber(0, '9876543210');
     vm.setFrontCoverLayout(2);
     vm.setBorderLayout(3);
 
     await vm.save();
     expect(repo.created!.frontCoverLayout, 2);
     expect(repo.created!.borderLayout, 3);
+  });
+
+  test('rejects a name or surname with non-alphabet characters', () async {
+    final vm = MobileReportFormViewModel(repository: _CapturingRepository());
+    vm.setName('Asha2');
+    vm.setSurname('Rao');
+    vm.setMobileNumber(0, '9800000000');
+
+    expect(await vm.save(), isFalse);
+    expect(vm.errorMessage, contains('alphabets'));
+  });
+
+  test('rejects a mobile number that is not exactly 10 digits', () async {
+    final repo = _CapturingRepository();
+    final vm = MobileReportFormViewModel(repository: repo);
+    vm.setName('Asha');
+    vm.setSurname('Rao');
+    vm.setMobileNumber(0, '12345');
+
+    expect(await vm.save(), isFalse);
+    expect(vm.errorMessage, contains('10 digit'));
+
+    vm.setMobileNumber(0, '9876543210');
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.mobileNumbers, ['9876543210']);
   });
 
   test('mobile number rows add and remove, keeping at least one', () {

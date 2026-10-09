@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/generated_report.dart';
@@ -9,6 +10,17 @@ import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/form_kit.dart';
 import '../widgets/gradient_button.dart';
+
+/// Letters and spaces only — for name-ish fields (Name, Middle Name, Surname).
+final List<TextInputFormatter> _lettersOnly = [
+  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z ]')),
+];
+
+/// Digits only, capped at 10 — for mobile number fields.
+final List<TextInputFormatter> _mobileNumberOnly = [
+  FilteringTextInputFormatter.digitsOnly,
+  LengthLimitingTextInputFormatter(10),
+];
 
 /// Generate Reports › Mobile Report. Pops with the created [GeneratedReport],
 /// or `null` if the user backs out. Field set mirrors the platform's Mobile
@@ -68,6 +80,7 @@ class MobileReportScreen extends StatelessWidget {
                       onAdd: vm.addMobileNumber,
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: _mobileNumberOnly,
                       helperText: 'At least one field is required',
                     ),
                   ),
@@ -126,17 +139,20 @@ class _BasicInfoSection extends StatelessWidget {
           required: true,
           initialValue: vm.name,
           onChanged: vm.setName,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Middle Name',
           initialValue: vm.middleName,
           onChanged: vm.setMiddleName,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Surname',
           required: true,
           initialValue: vm.surname,
           onChanged: vm.setSurname,
+          inputFormatters: _lettersOnly,
         ),
       ],
     );

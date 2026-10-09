@@ -13,8 +13,9 @@ class ApiConfig {
   static const String verifyUser = '/auth/verifyUser';
   static const String reportsList = '/reports/list';
   static const String createCasePaper = '/reports/case-paper';
-  static const String createMiniReport = '/reports/mini-paper';
-  static const String createMobileReport = '/reports/mobile-paper';
+  static const String createMiniReport = '/reports/case-paper';
+  static const String createMobileReport = '/reports/case-paper';
+  static const String createMainReport = '/reports/case-paper';
   static const String usersList = '/users/list';
   static const String createUser = '/users/createUser';
   static const String updateUser = '/users/updateUser';

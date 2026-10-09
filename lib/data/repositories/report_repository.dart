@@ -210,13 +210,11 @@ class InMemoryReportRepository implements ReportRepository {
   ];
 }
 
-/// Talks to `/reports/list`, `/reports/case-paper`, `/reports/mini-paper` and
-/// `/reports/mobile-paper` with Dio.
+/// Talks to `/reports/list`, `/reports/case-paper`, `/reports/mini-paper`,
+/// `/reports/mobile-paper` and `/reports/main-paper` with Dio.
 ///
-/// `generate` and `createMainReport` haven't been given a real create
-/// endpoint yet, so those still delegate to an in-memory fallback — new
-/// reports made through the Main Report form are only reflected locally (via
-/// [ReportListViewModel.applyNewReport]) until a real create API exists.
+/// `generate` hasn't been given a real create endpoint, so it still delegates
+/// to an in-memory fallback.
 class ApiReportRepository implements ReportRepository {
   ApiReportRepository({required this.dio});
 
@@ -354,13 +352,71 @@ class ApiReportRepository implements ReportRepository {
   }
 
   @override
-  Future<GeneratedReport> createMainReport(MainReport report) =>
-      _fallback.createMainReport(report);
+  Future<GeneratedReport> createMainReport(MainReport paper) async {
+    final primary =
+        paper.nameSynOptions.isNotEmpty
+            ? paper.nameSynOptions.first
+            : const NameSynOption();
+    final nameSynOpt = paper.nameSynOptions
+        .map((o) => o.displayName)
+        .where((d) => d.isNotEmpty)
+        .join('; ');
+    final remedies = [
+      if (paper.physicalRemedy != null) 'Physical: ${paper.physicalRemedy}',
+      if (paper.vastuRemedy != null) 'Vastu: ${paper.vastuRemedy}',
+      if (paper.vedicRemedy != null) 'Vedic: ${paper.vedicRemedy}',
+    ].join(', ');
 
-  /// Shared by the `/reports/case-paper`, `/reports/mini-paper` and
-  /// `/reports/mobile-paper` endpoints — they all take the same payload shape
-  /// and return `{success, message, data: {case_id}}`. Returns the new
-  /// `case_id` as a string, or throws with a user-facing message.
+    final fields = {
+      'record_type': 'main_report',
+      'report_date': _formatDate(paper.caseDate),
+      'first_name': primary.firstName,
+      'middle_name': primary.middleName,
+      'last_name': primary.surname,
+      'name_syn_opt': nameSynOpt,
+      'b_name_syn_opt': paper.businessNameSyncs.join(', '),
+      'remedies': remedies,
+      'favourable_number': paper.favourableNumbers ?? '',
+      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
+      'favourable_dates': paper.favourableDates ?? '',
+      'non_favourable_dates': paper.nonFavourableDates ?? '',
+      'color': paper.favourableColors ?? '',
+      'non_favourable_color': paper.nonFavourableColors ?? '',
+      'favourable_alphabets': paper.favourableAlphabets ?? '',
+      'non_favourable_alphabets': paper.nonFavourableAlphabets ?? '',
+      'suggested_e_mail': paper.emailSuggestions ?? '',
+      'suggested_combinations_for_mobile_number':
+          paper.mobileNumberSuggestions ?? '',
+      'suggested_total_for_mobile_number':
+          paper.suggestedTotalForMobile ?? '',
+      'suggested_house_number': paper.suggestedHouseNumbers ?? '',
+      'suggested_account_number': paper.suggestedAccountNumber ?? '',
+      'other_suggested_remedies': paper.otherRemedies ?? '',
+      'report_layout': '${paper.frontCoverLayout}',
+      'report_layout_border': '${paper.borderLayout}',
+    };
+    final caseId = await _submitPaper(
+      ApiConfig.createMainReport,
+      fields,
+      action: 'save the main report',
+    );
+    return GeneratedReport(
+      id: caseId,
+      kind: ReportKind.main,
+      clientName: paper.clientName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 20 +
+          paper.nameSynOptions.length * 2 +
+          paper.businessNameSyncs.length,
+    );
+  }
+
+  /// Shared by the `/reports/case-paper`, `/reports/mini-paper`,
+  /// `/reports/mobile-paper` and `/reports/main-paper` endpoints — they all
+  /// take the same payload shape and return `{success, message, data:
+  /// {case_id}}`. Returns the new `case_id` as a string, or throws with a
+  /// user-facing message.
   Future<String> _submitPaper(
     String path,
     Map<String, String> fields, {

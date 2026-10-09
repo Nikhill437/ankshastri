@@ -90,11 +90,38 @@ class MiniReportFormViewModel extends BaseViewModel {
   List<String> _clean(List<String> src) =>
       src.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
 
+  static final RegExp _lettersOnly = RegExp(r'^[A-Za-z\s]+$');
+  static final RegExp _tenDigitMobile = RegExp(r'^\d{10}$');
+
   String? get validationError {
     if (name.trim().isEmpty) return 'Name is required.';
+    if (!_lettersOnly.hasMatch(name.trim())) {
+      return 'Name must contain only alphabets.';
+    }
     if (surname.trim().isEmpty) return 'Surname is required.';
+    if (!_lettersOnly.hasMatch(surname.trim())) {
+      return 'Surname must contain only alphabets.';
+    }
+    if (middleName.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(middleName.trim())) {
+      return 'Middle name must contain only alphabets.';
+    }
+    if (nickname1.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(nickname1.trim())) {
+      return 'Nickname 1 must contain only alphabets.';
+    }
+    if (nickname2.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(nickname2.trim())) {
+      return 'Nickname 2 must contain only alphabets.';
+    }
     if (dateOfBirth == null) return 'Date of birth is required.';
     if (_clean(challenges).isEmpty) return 'Add at least one challenge.';
+    for (final mobile in mobileNumbers) {
+      final trimmed = mobile.trim();
+      if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
+        return 'Enter a valid 10 digit mobile number.';
+      }
+    }
     return null;
   }
 

@@ -60,11 +60,29 @@ class MobileReportFormViewModel extends BaseViewModel {
   List<String> get _cleanMobileNumbers =>
       mobileNumbers.map((m) => m.trim()).where((m) => m.isNotEmpty).toList();
 
+  static final RegExp _lettersOnly = RegExp(r'^[A-Za-z\s]+$');
+  static final RegExp _tenDigitMobile = RegExp(r'^\d{10}$');
+
   String? get validationError {
     if (name.trim().isEmpty) return 'Name is required.';
+    if (!_lettersOnly.hasMatch(name.trim())) {
+      return 'Name must contain only alphabets.';
+    }
     if (surname.trim().isEmpty) return 'Surname is required.';
+    if (!_lettersOnly.hasMatch(surname.trim())) {
+      return 'Surname must contain only alphabets.';
+    }
+    if (middleName.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(middleName.trim())) {
+      return 'Middle name must contain only alphabets.';
+    }
     if (_cleanMobileNumbers.isEmpty) {
       return 'Add at least one mobile number.';
+    }
+    for (final mobile in _cleanMobileNumbers) {
+      if (!_tenDigitMobile.hasMatch(mobile)) {
+        return 'Enter a valid 10 digit mobile number.';
+      }
     }
     return null;
   }

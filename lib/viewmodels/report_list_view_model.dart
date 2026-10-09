@@ -4,7 +4,8 @@ import '../data/repositories/report_repository.dart';
 
 /// ViewModel for the Generate Reports module (Modules › Generate Reports).
 class ReportListViewModel extends BaseViewModel {
-  ReportListViewModel({required this.repository});
+  ReportListViewModel({required this.repository, ReportKind? initialKindFilter})
+      : _kindFilter = initialKindFilter;
 
   final ReportRepository repository;
 

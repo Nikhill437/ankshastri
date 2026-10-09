@@ -19,13 +19,19 @@ import 'mobile_report_screen.dart';
 /// Lists every report produced by the module and lets the user generate a new
 /// one. View layer only — all state lives in [ReportListViewModel].
 class ReportListScreen extends StatelessWidget {
-  const ReportListScreen({super.key});
+  const ReportListScreen({super.key, this.initialKindFilter});
+
+  /// Pre-selects the kind filter chip (e.g. opening straight into "Case
+  /// Paper" from the dashboard's report card). `null` shows every type.
+  final ReportKind? initialKindFilter;
 
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<ReportListViewModel>(
-      viewModelBuilder: () =>
-          ReportListViewModel(repository: Locator.reportRepository),
+      viewModelBuilder: () => ReportListViewModel(
+        repository: Locator.reportRepository,
+        initialKindFilter: initialKindFilter,
+      ),
       onModelReady: (vm) => vm.load(),
       builder: (context, vm, _) {
         return Scaffold(

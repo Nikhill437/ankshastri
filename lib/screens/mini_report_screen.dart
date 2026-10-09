@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/mini_report.dart';
@@ -9,6 +10,17 @@ import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/form_kit.dart';
 import '../widgets/gradient_button.dart';
+
+/// Letters and spaces only — for name-ish fields (Name, Surname, nicknames).
+final List<TextInputFormatter> _lettersOnly = [
+  FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z ]')),
+];
+
+/// Digits only, capped at 10 — for mobile number fields.
+final List<TextInputFormatter> _mobileNumberOnly = [
+  FilteringTextInputFormatter.digitsOnly,
+  LengthLimitingTextInputFormatter(10),
+];
 
 /// Generate Reports › Mini Report. The combined form — basic information,
 /// challenges, business names, mobile numbers and cover templates. Pops with
@@ -93,6 +105,7 @@ class MiniReportScreen extends StatelessWidget {
                       onAdd: vm.addMobileNumber,
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: _mobileNumberOnly,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -150,27 +163,32 @@ class _BasicInfoSection extends StatelessWidget {
           required: true,
           initialValue: vm.name,
           onChanged: vm.setName,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Middle Name',
           initialValue: vm.middleName,
           onChanged: vm.setMiddleName,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Surname',
           required: true,
           initialValue: vm.surname,
           onChanged: vm.setSurname,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Nickname 1',
           initialValue: vm.nickname1,
           onChanged: vm.setNickname1,
+          inputFormatters: _lettersOnly,
         ),
         AppTextField(
           label: 'Nickname 2',
           initialValue: vm.nickname2,
           onChanged: vm.setNickname2,
+          inputFormatters: _lettersOnly,
         ),
         AppDropdownField<Gender>(
           label: 'Gender',

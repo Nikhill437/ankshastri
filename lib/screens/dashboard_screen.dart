@@ -12,7 +12,12 @@ import '../widgets/entrance.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 import '../widgets/report_card.dart';
+import 'case_paper_form_screen.dart';
+import 'main_report_screen.dart';
+import 'mini_report_screen.dart';
+import 'mobile_report_screen.dart';
 import 'modules_screen.dart';
+import 'report_list_screen.dart';
 import 'settings_screen.dart';
 
 /// Dashboard (View). All data comes from [DashboardViewModel]; this file only
@@ -71,20 +76,20 @@ class _Content extends StatelessWidget {
             child: _Calculators(items: vm.calculators),
           ),
           const SizedBox(height: 18),
-          if (vm.allReports != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Entrance(
-                delay: const Duration(milliseconds: 150),
-                child: _allReportsCard(vm.allReports!),
-              ),
-            ),
+          // if (vm.allReports != null)
+          //   Padding(
+          //     padding: const EdgeInsets.only(bottom: 16),
+          //     child: Entrance(
+          //       delay: const Duration(milliseconds: 150),
+          //       child: _allReportsCard(context, vm.allReports!),
+          //     ),
+          //   ),
           ...vm.reports.asMap().entries.map(
             (e) => Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Entrance(
                 delay: Duration(milliseconds: 180 + e.key * 70),
-                child: _reportCard(e.value),
+                child: _reportCard(context, vm, e.value),
               ),
             ),
           ),
@@ -93,21 +98,25 @@ class _Content extends StatelessWidget {
     );
   }
 
-  static ReportCard _allReportsCard(AllReportsSummary r) {
-    return ReportCard(
-      title: 'All Reports',
-      icon: Icons.summarize_outlined,
-      accent: AppColors.primary,
-      stats: [
-        ReportStat('${r.total}', 'Total'),
-        ReportStat('${r.thisMonth}', 'This Month'),
-        ReportStat('${r.thisWeek}', 'This Week'),
-        ReportStat('${r.remaining}', 'Remaining', highlight: true),
-      ],
-    );
-  }
+  // static ReportCard _allReportsCard(BuildContext context, AllReportsSummary r) {
+  //   return ReportCard(
+  //     title: 'All Reports',
+  //     icon: Icons.summarize_outlined,
+  //     accent: AppColors.primary,
+  //     createLabel: 'Generate',
+  //     onCreate: () => _push(context, const ReportListScreen()),
+  //     onView: () => _push(context, const ReportListScreen()),
+  //     stats: [
+  //       ReportStat('${r.total}', 'Total'),
+  //       ReportStat('${r.thisMonth}', 'This Month'),
+  //       ReportStat('${r.thisWeek}', 'This Week'),
+  //       ReportStat('${r.remaining}', 'Remaining', highlight: true),
+  //     ],
+  //   );
+  // }
 
-  static ReportCard _reportCard(ReportSummary r) {
+  static ReportCard _reportCard(
+      BuildContext context, DashboardViewModel vm, ReportSummary r) {
     final (icon, accent) = switch (r.kind) {
       ReportKind.casePaper => (Icons.description_outlined, AppColors.magenta),
       ReportKind.mobile => (Icons.smartphone_outlined, AppColors.violet),
@@ -118,6 +127,11 @@ class _Content extends StatelessWidget {
       title: r.title,
       icon: icon,
       accent: accent,
+      onCreate: () => _create(context, vm, r.kind),
+      onView: () => _push(
+        context,
+        ReportListScreen(initialKindFilter: r.kind),
+      ),
       stats: [
         ReportStat('${r.total}', 'Total'),
         ReportStat('${r.thisMonth}', 'This Month'),
@@ -125,6 +139,30 @@ class _Content extends StatelessWidget {
         ReportStat('${r.remaining}', 'Remaining', highlight: true),
       ],
     );
+  }
+
+  static void _push(BuildContext context, Widget screen) => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => screen),
+      );
+
+  /// Opens the matching form screen, then refreshes the dashboard stats if a
+  /// report actually came back (the user didn't just back out).
+  static Future<void> _create(
+    BuildContext context,
+    DashboardViewModel vm,
+    ReportKind kind,
+  ) async {
+    final Widget screen = switch (kind) {
+      ReportKind.casePaper => const CasePaperFormScreen(),
+      ReportKind.mobile => const MobileReportScreen(),
+      ReportKind.mini => const MiniReportScreen(),
+      ReportKind.main => const MainReportScreen(),
+    };
+    final report = await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => screen),
+    );
+    if (report != null) vm.refresh();
   }
 }
 
@@ -342,7 +380,7 @@ class _Calculators extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                'Calculator',
+                'Analysis',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
