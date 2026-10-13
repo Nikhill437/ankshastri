@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ankshastri/data/models/case_paper.dart';
@@ -11,6 +13,9 @@ import 'package:ankshastri/viewmodels/case_paper_form_view_model.dart';
 
 class _CapturingRepository implements ReportRepository {
   CasePaper? created;
+  CasePaper? updated;
+  String? updatedId;
+  CasePaper? editFixture;
 
   @override
   Future<PagedResult<GeneratedReport>> getReports({
@@ -49,6 +54,54 @@ class _CapturingRepository implements ReportRepository {
 
   @override
   Future<GeneratedReport> createMainReport(MainReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Uint8List> fetchReportPdf(GeneratedReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<CasePaper> fetchCasePaperForEdit(String id) async => editFixture!;
+
+  @override
+  Future<MobileReport> fetchMobileReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MiniReport> fetchMiniReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MainReport> fetchMainReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateCasePaper(String id, CasePaper paper) async {
+    updatedId = id;
+    updated = paper;
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.casePaper,
+      clientName: paper.fullName,
+      createdOn: DateTime(2025, 6, 1),
+      status: ReportStatus.ready,
+      pages: 8,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> updateMobileReport(
+          String id, MobileReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMiniReport(
+          String id, MiniReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMainReport(
+          String id, MainReport report) async =>
       throw UnimplementedError();
 }
 
@@ -105,6 +158,45 @@ void main() {
     vm.setMobileNumber(0, '9876543210');
     expect(await vm.save(), isTrue);
     expect(repo.created!.mobileNumbers, ['9876543210']);
+  });
+
+  test('composes the selected language type for the repository', () async {
+    final repo = _CapturingRepository();
+    final vm = CasePaperFormViewModel(repository: repo);
+    vm.setName('Asha');
+    vm.setSurname('Rao');
+    vm.setDateOfBirth(DateTime(1994, 3, 21));
+    vm.setChallenge(0, 'Health');
+    vm.setLanguageType(Language.marathi);
+
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.languageType, Language.marathi);
+  });
+
+  test('loadForEdit prefills from the repository, save() then updates',
+      () async {
+    final repo = _CapturingRepository()
+      ..editFixture = CasePaper(
+        name: 'Edit',
+        surname: 'Me',
+        dateOfBirth: DateTime(1990, 5, 4),
+        challenges: const ['Health'],
+      );
+    final vm = CasePaperFormViewModel(repository: repo, editId: '2730');
+
+    expect(vm.isEditing, isTrue);
+    expect(vm.isLoaded, isFalse);
+
+    await vm.loadForEdit();
+    expect(vm.isLoaded, isTrue);
+    expect(vm.name, 'Edit');
+    expect(vm.surname, 'Me');
+    expect(vm.challenges, ['Health']);
+
+    expect(await vm.save(), isTrue);
+    expect(repo.updatedId, '2730');
+    expect(repo.updated!.fullName, 'Edit Me');
+    expect(repo.created, isNull);
   });
 
   test('add and remove repeatable rows keep at least one', () {

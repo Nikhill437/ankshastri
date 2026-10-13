@@ -6,9 +6,18 @@ import '../data/repositories/report_repository.dart';
 /// ViewModel for the Main Report creation form (Generate Reports › Main Report)
 /// — the platform's most detailed report.
 class MainReportFormViewModel extends BaseViewModel {
-  MainReportFormViewModel({required this.repository});
+  MainReportFormViewModel({required this.repository, this.editId});
 
   final ReportRepository repository;
+
+  /// The existing report's id when editing, else `null` (creating new).
+  final String? editId;
+  bool get isEditing => editId != null;
+
+  bool _loaded = false;
+  /// `true` once an existing report's data has finished loading — or
+  /// immediately when creating new (nothing to load).
+  bool get isLoaded => !isEditing || _loaded;
 
   static const frontCoverOptions = 6;
   static const borderOptions = 6;
@@ -46,6 +55,7 @@ class MainReportFormViewModel extends BaseViewModel {
   // --- Case Paper ------------------------------------------------------
   DateTime caseDate = DateTime.now();
   String? linkedCasePaper;
+  Language? languageType;
 
   // --- Name Syn Options ----------------------------------------------
   final List<NameSynOption> nameSynOptions = [const NameSynOption()];
@@ -92,6 +102,7 @@ class MainReportFormViewModel extends BaseViewModel {
   // --- Mutations -----------------------------------------------------
   void setCaseDate(DateTime v) => _set(() => caseDate = v);
   void setLinkedCasePaper(String? v) => _set(() => linkedCasePaper = v);
+  void setLanguageType(Language? v) => _set(() => languageType = v);
 
   void setNameSyn(int i,
           {String? firstName, String? middleName, String? surname}) =>
@@ -181,6 +192,7 @@ class MainReportFormViewModel extends BaseViewModel {
     return MainReport(
       caseDate: caseDate,
       linkedCasePaper: linkedCasePaper,
+      languageType: languageType,
       nameSynOptions: nameSynOptions.where((o) => !o.isBlank).toList(),
       businessNameSyncs: cleanList(businessNameSyncs),
       physicalRemedy: physicalRemedy,
@@ -205,6 +217,57 @@ class MainReportFormViewModel extends BaseViewModel {
     );
   }
 
+  /// Loads an existing report's data to prefill the form. No-op when
+  /// creating new ([editId] is `null`).
+  ///
+  /// `name_syn_opt`/`b_name_syn_opt`/`remedies` aren't stored in a fully
+  /// structured way server-side (see [MainReport.fromApiJson]), so only the
+  /// primary Name Syn Option and the simple fields are guaranteed to come
+  /// back intact.
+  Future<void> loadForEdit() async {
+    if (editId == null) return;
+    setBusy();
+    try {
+      final paper = await repository.fetchMainReportForEdit(editId!);
+      caseDate = paper.caseDate;
+      linkedCasePaper = paper.linkedCasePaper;
+      languageType = paper.languageType;
+      nameSynOptions
+        ..clear()
+        ..addAll(paper.nameSynOptions.isEmpty
+            ? [const NameSynOption()]
+            : paper.nameSynOptions);
+      businessNameSyncs
+        ..clear()
+        ..addAll(paper.businessNameSyncs.isEmpty
+            ? ['']
+            : paper.businessNameSyncs);
+      physicalRemedy = paper.physicalRemedy;
+      vastuRemedy = paper.vastuRemedy;
+      vedicRemedy = paper.vedicRemedy;
+      favourableNumbers = paper.favourableNumbers ?? '';
+      nonFavourableNumbers = paper.nonFavourableNumbers ?? '';
+      favourableDates = paper.favourableDates;
+      nonFavourableDates = paper.nonFavourableDates;
+      favourableColors = paper.favourableColors;
+      nonFavourableColors = paper.nonFavourableColors;
+      favourableAlphabets = paper.favourableAlphabets;
+      nonFavourableAlphabets = paper.nonFavourableAlphabets;
+      emailSuggestions = paper.emailSuggestions ?? '';
+      mobileNumberSuggestions = paper.mobileNumberSuggestions ?? '';
+      suggestedTotalForMobile = paper.suggestedTotalForMobile ?? '';
+      suggestedHouseNumbers = paper.suggestedHouseNumbers ?? '';
+      suggestedAccountNumber = paper.suggestedAccountNumber ?? '';
+      otherRemedies = paper.otherRemedies ?? '';
+      frontCoverLayout = paper.frontCoverLayout;
+      borderLayout = paper.borderLayout;
+      _loaded = true;
+      setSuccess();
+    } catch (e) {
+      setError(e);
+    }
+  }
+
   Future<bool> save() async {
     final error = validationError;
     if (error != null) {
@@ -213,7 +276,9 @@ class MainReportFormViewModel extends BaseViewModel {
     }
     setBusy();
     try {
-      _created = await repository.createMainReport(_compose());
+      _created = isEditing
+          ? await repository.updateMainReport(editId!, _compose())
+          : await repository.createMainReport(_compose());
       setSuccess();
       return true;
     } catch (e) {

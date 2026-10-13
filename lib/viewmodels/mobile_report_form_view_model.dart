@@ -6,9 +6,18 @@ import '../data/repositories/report_repository.dart';
 /// ViewModel for the Mobile Report creation form
 /// (Generate Reports › Mobile Report).
 class MobileReportFormViewModel extends BaseViewModel {
-  MobileReportFormViewModel({required this.repository});
+  MobileReportFormViewModel({required this.repository, this.editId});
 
   final ReportRepository repository;
+
+  /// The existing report's id when editing, else `null` (creating new).
+  final String? editId;
+  bool get isEditing => editId != null;
+
+  bool _loaded = false;
+  /// `true` once an existing report's data has finished loading — or
+  /// immediately when creating new (nothing to load).
+  bool get isLoaded => !isEditing || _loaded;
 
   /// Number of template options offered in each gallery.
   static const frontCoverOptions = 6;
@@ -18,6 +27,7 @@ class MobileReportFormViewModel extends BaseViewModel {
   String name = '';
   String middleName = '';
   String surname = '';
+  Language? languageType;
 
   // --- Mobile Numbers -----------------------------------------------
   final List<String> mobileNumbers = [''];
@@ -33,6 +43,7 @@ class MobileReportFormViewModel extends BaseViewModel {
   void setMiddleName(String v) => _touch(() => middleName = v);
   void setSurname(String v) => _touch(() => surname = v);
   void setMobileNumber(int i, String v) => _touch(() => mobileNumbers[i] = v);
+  void setLanguageType(Language? v) => _set(() => languageType = v);
 
   void addMobileNumber() => _set(() => mobileNumbers.add(''));
   void removeMobileNumber(int i) => _set(() {
@@ -91,10 +102,34 @@ class MobileReportFormViewModel extends BaseViewModel {
         name: name.trim(),
         middleName: middleName.trim().isEmpty ? null : middleName.trim(),
         surname: surname.trim(),
+        languageType: languageType,
         mobileNumbers: _cleanMobileNumbers,
         frontCoverLayout: frontCoverLayout,
         borderLayout: borderLayout,
       );
+
+  /// Loads an existing report's data to prefill the form. No-op when
+  /// creating new ([editId] is `null`).
+  Future<void> loadForEdit() async {
+    if (editId == null) return;
+    setBusy();
+    try {
+      final paper = await repository.fetchMobileReportForEdit(editId!);
+      name = paper.name;
+      middleName = paper.middleName ?? '';
+      surname = paper.surname;
+      languageType = paper.languageType;
+      mobileNumbers
+        ..clear()
+        ..addAll(paper.mobileNumbers.isEmpty ? [''] : paper.mobileNumbers);
+      frontCoverLayout = paper.frontCoverLayout;
+      borderLayout = paper.borderLayout;
+      _loaded = true;
+      setSuccess();
+    } catch (e) {
+      setError(e);
+    }
+  }
 
   Future<bool> save() async {
     final error = validationError;
@@ -104,7 +139,9 @@ class MobileReportFormViewModel extends BaseViewModel {
     }
     setBusy();
     try {
-      _created = await repository.createMobileReport(_compose());
+      _created = isEditing
+          ? await repository.updateMobileReport(editId!, _compose())
+          : await repository.createMobileReport(_compose());
       setSuccess();
       return true;
     } catch (e) {

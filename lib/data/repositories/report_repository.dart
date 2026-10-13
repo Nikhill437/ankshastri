@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
@@ -9,6 +10,7 @@ import '../models/main_report.dart';
 import '../models/mini_report.dart';
 import '../models/mobile_report.dart';
 import '../models/paged_result.dart';
+import '../models/report_edit_json.dart';
 
 /// Data-source contract for the Generate Reports module.
 abstract class ReportRepository {
@@ -30,6 +32,33 @@ abstract class ReportRepository {
 
   /// Creates a Main Report from its full input form.
   Future<GeneratedReport> createMainReport(MainReport report);
+
+  /// Streams the generated PDF for an existing report (action=view).
+  Future<Uint8List> fetchReportPdf(GeneratedReport report);
+
+  /// Fetches an existing Case Paper's full data, to prefill the Edit form.
+  Future<CasePaper> fetchCasePaperForEdit(String id);
+
+  /// Fetches an existing Mobile Report's full data, to prefill the Edit form.
+  Future<MobileReport> fetchMobileReportForEdit(String id);
+
+  /// Fetches an existing Mini Report's full data, to prefill the Edit form.
+  Future<MiniReport> fetchMiniReportForEdit(String id);
+
+  /// Fetches an existing Main Report's full data, to prefill the Edit form.
+  Future<MainReport> fetchMainReportForEdit(String id);
+
+  /// Saves edits to an existing Case Paper.
+  Future<GeneratedReport> updateCasePaper(String id, CasePaper paper);
+
+  /// Saves edits to an existing Mobile Report.
+  Future<GeneratedReport> updateMobileReport(String id, MobileReport report);
+
+  /// Saves edits to an existing Mini Report.
+  Future<GeneratedReport> updateMiniReport(String id, MiniReport report);
+
+  /// Saves edits to an existing Main Report.
+  Future<GeneratedReport> updateMainReport(String id, MainReport report);
 }
 
 /// Fake report store with an artificial delay. `generate` prepends a new report.
@@ -208,6 +237,43 @@ class InMemoryReportRepository implements ReportRepository {
       pages: 22,
     ),
   ];
+
+  @override
+  Future<Uint8List> fetchReportPdf(GeneratedReport report) {
+    throw Exception('Report preview isn\'t available for this report yet.');
+  }
+
+  @override
+  Future<CasePaper> fetchCasePaperForEdit(String id) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<MobileReport> fetchMobileReportForEdit(String id) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<MiniReport> fetchMiniReportForEdit(String id) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<MainReport> fetchMainReportForEdit(String id) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<GeneratedReport> updateCasePaper(String id, CasePaper paper) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<GeneratedReport> updateMobileReport(String id, MobileReport report) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<GeneratedReport> updateMiniReport(String id, MiniReport report) =>
+      throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<GeneratedReport> updateMainReport(String id, MainReport report) =>
+      throw Exception('Editing needs a network connection.');
 }
 
 /// Talks to `/reports/list`, `/reports/case-paper`, `/reports/mini-paper`,
@@ -270,6 +336,7 @@ class ApiReportRepository implements ReportRepository {
       'nick_name': paper.nickname1 ?? '',
       'opt_nick_name': paper.nickname2 ?? '',
       'gender': paper.gender?.name ?? '',
+      'report_language': paper.languageType?.apiValue ?? '',
       'mobile_no': paper.mobileNumbers.join(', '),
       'challenges': paper.challenges.join(', '),
       'business_name': paper.businessNames.join(', '),
@@ -303,6 +370,7 @@ class ApiReportRepository implements ReportRepository {
       'nick_name': paper.nickname1 ?? '',
       'opt_nick_name': paper.nickname2 ?? '',
       'gender': paper.gender?.name ?? '',
+      'report_language': paper.languageType?.apiValue ?? '',
       'mobile_no': paper.mobileNumbers.join(', '),
       'challenges': paper.challenges.join(', '),
       'business_name': paper.businessNames.join(', '),
@@ -332,6 +400,7 @@ class ApiReportRepository implements ReportRepository {
       'first_name': paper.name,
       'last_name': paper.surname,
       'middle_name': paper.middleName ?? '',
+      'report_language': paper.languageType?.apiValue ?? '',
       'mobile_no': paper.mobileNumbers.join(', '),
       'report_layout': '${paper.frontCoverLayout}',
       'report_layout_border': '${paper.borderLayout}',
@@ -373,6 +442,7 @@ class ApiReportRepository implements ReportRepository {
       'first_name': primary.firstName,
       'middle_name': primary.middleName,
       'last_name': primary.surname,
+      'report_language': paper.languageType?.apiValue ?? '',
       'name_syn_opt': nameSynOpt,
       'b_name_syn_opt': paper.businessNameSyncs.join(', '),
       'remedies': remedies,
@@ -438,6 +508,271 @@ class ApiReportRepository implements ReportRepository {
       return '$caseId';
     } on DioException catch (e) {
       log('$path error response body: ${e.response?.data}');
+      throw Exception(_messageFor(e, action: action));
+    }
+  }
+
+  @override
+  Future<Uint8List> fetchReportPdf(GeneratedReport report) async {
+    final path =
+        ApiConfig.reportStreamPath(report.kind.apiRecordType, report.id);
+    try {
+      final response = await dio.get<List<int>>(
+        path,
+        queryParameters: const {'action': 'view', 'output': 'stream'},
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw Exception('This report has no content yet.');
+      }
+      return Uint8List.fromList(data);
+    } on DioException catch (e) {
+      log('$path error response body: ${e.response?.data}');
+      throw Exception(_messageFor(e, action: 'load the report'));
+    }
+  }
+
+  @override
+  Future<CasePaper> fetchCasePaperForEdit(String id) async {
+    final data = await _fetchPaper(
+      '${ApiConfig.createCasePaper}/$id',
+      action: 'load the case paper',
+    );
+    return CasePaper.fromApiJson(data);
+  }
+
+  @override
+  Future<MiniReport> fetchMiniReportForEdit(String id) async {
+    final data = await _fetchPaper(
+      '${ApiConfig.createMiniReport}/$id',
+      action: 'load the mini report',
+    );
+    return MiniReport.fromApiJson(data);
+  }
+
+  @override
+  Future<MobileReport> fetchMobileReportForEdit(String id) async {
+    final data = await _fetchPaper(
+      '${ApiConfig.createMobileReport}/$id',
+      action: 'load the mobile report',
+    );
+    return MobileReport.fromApiJson(data);
+  }
+
+  @override
+  Future<MainReport> fetchMainReportForEdit(String id) async {
+    final data = await _fetchPaper(
+      '${ApiConfig.createMainReport}/$id',
+      action: 'load the main report',
+    );
+    return MainReport.fromApiJson(data);
+  }
+
+  @override
+  Future<GeneratedReport> updateCasePaper(String id, CasePaper paper) async {
+    final fields = {
+      'record_type': 'casepaper',
+      'report_date': formatApiDate(DateTime.now()),
+      'first_name': paper.name,
+      'last_name': paper.surname,
+      'birth_date': formatApiDate(paper.dateOfBirth),
+      'middle_name': paper.middleName ?? '',
+      'nick_name': paper.nickname1 ?? '',
+      'opt_nick_name': paper.nickname2 ?? '',
+      'gender': paper.gender?.label ?? '',
+      'report_language': paper.languageType?.apiValue ?? '',
+      'mobile_no': paper.mobileNumbers,
+      'challenges': paper.challenges,
+      'business_name': paper.businessNames,
+      'favourable_number': paper.favourableNumbers ?? '',
+      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
+    };
+    await _updatePaper(
+      '${ApiConfig.createCasePaper}/$id',
+      fields,
+      action: 'update the case paper',
+    );
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.casePaper,
+      clientName: paper.fullName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 6 + paper.challenges.length + paper.businessNames.length,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> updateMiniReport(String id, MiniReport paper) async {
+    final fields = {
+      'record_type': 'mini_report',
+      'report_date': formatApiDate(DateTime.now()),
+      'first_name': paper.name,
+      'last_name': paper.surname,
+      'birth_date': formatApiDate(paper.dateOfBirth),
+      'middle_name': paper.middleName ?? '',
+      'nick_name': paper.nickname1 ?? '',
+      'opt_nick_name': paper.nickname2 ?? '',
+      'gender': paper.gender?.label ?? '',
+      'report_language': paper.languageType?.apiValue ?? '',
+      'mobile_no': paper.mobileNumbers,
+      'challenges': paper.challenges,
+      'business_name': paper.businessNames,
+      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
+      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
+    };
+    await _updatePaper(
+      '${ApiConfig.createMiniReport}/$id',
+      fields,
+      action: 'update the mini report',
+    );
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.mini,
+      clientName: paper.fullName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 8 + paper.challenges.length + paper.businessNames.length,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> updateMobileReport(
+    String id,
+    MobileReport paper,
+  ) async {
+    final fields = {
+      'record_type': 'mobile_report',
+      'report_date': formatApiDate(DateTime.now()),
+      'first_name': paper.name,
+      'last_name': paper.surname,
+      'middle_name': paper.middleName ?? '',
+      'report_language': paper.languageType?.apiValue ?? '',
+      'mobile_no': paper.mobileNumbers,
+      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
+      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
+    };
+    await _updatePaper(
+      '${ApiConfig.createMobileReport}/$id',
+      fields,
+      action: 'update the mobile report',
+    );
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.mobile,
+      clientName: paper.fullName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 4 + paper.mobileNumbers.length,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> updateMainReport(String id, MainReport paper) async {
+    final primary =
+        paper.nameSynOptions.isNotEmpty
+            ? paper.nameSynOptions.first
+            : const NameSynOption();
+    final nameSynOpt = paper.nameSynOptions
+        .map((o) => o.displayName)
+        .where((d) => d.isNotEmpty)
+        .join('; ');
+    final remedies = [
+      if (paper.physicalRemedy != null) 'Physical: ${paper.physicalRemedy}',
+      if (paper.vastuRemedy != null) 'Vastu: ${paper.vastuRemedy}',
+      if (paper.vedicRemedy != null) 'Vedic: ${paper.vedicRemedy}',
+    ].join(', ');
+
+    final fields = {
+      'record_type': 'main_report',
+      'report_date': formatApiDate(paper.caseDate),
+      'first_name': primary.firstName,
+      'middle_name': primary.middleName,
+      'last_name': primary.surname,
+      'report_language': paper.languageType?.apiValue ?? '',
+      'name_syn_opt': nameSynOpt,
+      'b_name_syn_opt': paper.businessNameSyncs.join(', '),
+      'remedies': remedies,
+      'favourable_number': paper.favourableNumbers ?? '',
+      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
+      'favourable_dates': paper.favourableDates ?? '',
+      'non_favourable_dates': paper.nonFavourableDates ?? '',
+      'color': paper.favourableColors ?? '',
+      'non_favourable_color': paper.nonFavourableColors ?? '',
+      'favourable_alphabets': paper.favourableAlphabets ?? '',
+      'non_favourable_alphabets': paper.nonFavourableAlphabets ?? '',
+      'suggested_e_mail': paper.emailSuggestions ?? '',
+      'suggested_combinations_for_mobile_number':
+          paper.mobileNumberSuggestions ?? '',
+      'suggested_total_for_mobile_number':
+          paper.suggestedTotalForMobile ?? '',
+      'suggested_house_number': paper.suggestedHouseNumbers ?? '',
+      'suggested_account_number': paper.suggestedAccountNumber ?? '',
+      'other_suggested_remedies': paper.otherRemedies ?? '',
+      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
+      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
+    };
+    await _updatePaper(
+      '${ApiConfig.createMainReport}/$id',
+      fields,
+      action: 'update the main report',
+    );
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.main,
+      clientName: paper.clientName,
+      createdOn: DateTime.now(),
+      status: ReportStatus.ready,
+      pages: 20 +
+          paper.nameSynOptions.length * 2 +
+          paper.businessNameSyncs.length,
+    );
+  }
+
+  /// GETs an existing report's full data for the Edit form. Returns the
+  /// `data` object from `{success, data: {...}}`.
+  Future<Map<String, dynamic>> _fetchPaper(
+    String path, {
+    required String action,
+  }) async {
+    try {
+      final response = await dio.get<Map<String, dynamic>>(path);
+      final body = response.data ?? const {};
+      if (body['success'] != true) {
+        throw Exception(body['message'] as String? ?? 'Could not $action.');
+      }
+      final data = body['data'];
+      if (data is! Map<String, dynamic>) {
+        throw Exception('Could not $action: empty response.');
+      }
+      return data;
+    } on DioException catch (e) {
+      log('$path error response body: ${e.response?.data}');
+      throw Exception(_messageFor(e, action: action));
+    }
+  }
+
+  /// PUTs changes to an existing report. Shares the create endpoints' path
+  /// (`/reports/case-paper/{id}`, etc.) and `{success, message}` response
+  /// shape, but — unlike create — sends list fields (`mobile_no`,
+  /// `challenges`, `business_name`) as real JSON arrays and dates as
+  /// `dd-MM-yyyy`, matching what the edit-fetch GET returns.
+  Future<void> _updatePaper(
+    String path,
+    Map<String, dynamic> fields, {
+    required String action,
+  }) async {
+    log('$path PUT request fields: $fields');
+    try {
+      final response = await dio.put<Map<String, dynamic>>(path, data: fields);
+      final body = response.data ?? const {};
+      log('$path PUT response body: $body');
+      if (body['success'] != true) {
+        throw Exception(body['message'] as String? ?? 'Could not $action.');
+      }
+    } on DioException catch (e) {
+      log('$path PUT error response body: ${e.response?.data}');
       throw Exception(_messageFor(e, action: action));
     }
   }

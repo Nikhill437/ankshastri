@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ankshastri/data/models/case_paper.dart';
@@ -11,6 +13,9 @@ import 'package:ankshastri/viewmodels/mini_report_form_view_model.dart';
 
 class _CapturingRepository implements ReportRepository {
   MiniReport? created;
+  MiniReport? updated;
+  String? updatedId;
+  MiniReport? editFixture;
 
   @override
   Future<PagedResult<GeneratedReport>> getReports({
@@ -49,6 +54,53 @@ class _CapturingRepository implements ReportRepository {
 
   @override
   Future<GeneratedReport> createMainReport(MainReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<Uint8List> fetchReportPdf(GeneratedReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<CasePaper> fetchCasePaperForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MobileReport> fetchMobileReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MiniReport> fetchMiniReportForEdit(String id) async => editFixture!;
+
+  @override
+  Future<MainReport> fetchMainReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateCasePaper(String id, CasePaper paper) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMobileReport(
+          String id, MobileReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMiniReport(String id, MiniReport paper) async {
+    updatedId = id;
+    updated = paper;
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.mini,
+      clientName: paper.fullName,
+      createdOn: DateTime(2025, 6, 1),
+      status: ReportStatus.ready,
+      pages: 12,
+    );
+  }
+
+  @override
+  Future<GeneratedReport> updateMainReport(
+          String id, MainReport report) async =>
       throw UnimplementedError();
 }
 
@@ -111,5 +163,18 @@ void main() {
     vm.setMobileNumber(0, '9876543210');
     expect(await vm.save(), isTrue);
     expect(repo.created!.mobileNumbers, ['9876543210']);
+  });
+
+  test('composes the selected language type for the repository', () async {
+    final repo = _CapturingRepository();
+    final vm = MiniReportFormViewModel(repository: repo);
+    vm.setName('Asha');
+    vm.setSurname('Rao');
+    vm.setDateOfBirth(DateTime(1994, 3, 21));
+    vm.setChallenge(0, 'Health');
+    vm.setLanguageType(Language.hindi);
+
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.languageType, Language.hindi);
   });
 }

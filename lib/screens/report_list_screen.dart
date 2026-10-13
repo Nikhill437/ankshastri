@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/locator.dart';
+import '../core/report_file_downloader.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/generated_report.dart';
 import '../theme/app_theme.dart';
@@ -13,6 +14,7 @@ import 'case_paper_form_screen.dart';
 import 'main_report_screen.dart';
 import 'mini_report_screen.dart';
 import 'mobile_report_screen.dart';
+import 'report_pdf_viewer_screen.dart';
 
 /// Modules › Generate Reports.
 ///
@@ -254,7 +256,7 @@ class _Body extends StatelessWidget {
       separatorBuilder: (context, index) => const SizedBox(height: 12),
       itemBuilder: (context, i) => Entrance(
         delay: Duration(milliseconds: 30 * (i.clamp(0, 8))),
-        child: _ReportTile(report: reports[i]),
+        child: _ReportTile(report: reports[i], vm: vm),
       ),
     );
   }
@@ -362,8 +364,9 @@ class _KindFilterBar extends StatelessWidget {
 }
 
 class _ReportTile extends StatelessWidget {
-  const _ReportTile({required this.report});
+  const _ReportTile({required this.report, required this.vm});
   final GeneratedReport report;
+  final ReportListViewModel vm;
 
   @override
   Widget build(BuildContext context) {
@@ -406,7 +409,8 @@ class _ReportTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${report.clientName}  ·  ${report.pages} pages',
+                  report.clientName,  
+                  // ·  ${report.pages} pages',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11.5, color: cosmic.textMuted),
@@ -426,9 +430,111 @@ class _ReportTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right, color: cosmic.textMuted),
+          PopupMenuButton<_ReportAction>(
+            icon: Icon(Icons.more_vert, color: cosmic.textMuted),
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+            onSelected: (action) => _handleAction(context, action),
+            itemBuilder: (context) => [
+              _reportActionMenuItem(
+                _ReportAction.view,
+                Icons.visibility_outlined,
+                'View',
+              ),
+              _reportActionMenuItem(
+                _ReportAction.edit,
+                Icons.edit_outlined,
+                'Edit',
+              ),
+              _reportActionMenuItem(
+                _ReportAction.download,
+                Icons.download_outlined,
+                'Download',
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+
+  void _handleAction(BuildContext context, _ReportAction action) {
+    switch (action) {
+      case _ReportAction.view:
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => ReportPdfViewerScreen(report: report)),
+        );
+      case _ReportAction.edit:
+        _edit(context);
+      case _ReportAction.download:
+        _download(context);
+    }
+  }
+
+  Future<void> _edit(BuildContext context) async {
+    final Widget screen = switch (report.kind) {
+      ReportKind.casePaper => CasePaperFormScreen(editId: report.id),
+      ReportKind.mobile => MobileReportScreen(editId: report.id),
+      ReportKind.mini => MiniReportScreen(editId: report.id),
+      ReportKind.main => MainReportScreen(editId: report.id),
+    };
+    final updated = await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => screen),
+    );
+    if (updated != null) vm.refresh();
+  }
+
+  Future<void> _download(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ReportFileDownloader.download(report);
+      messenger.showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primaryDark,
+          content: Text('Downloading… check your notifications.'),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primaryDark,
+          content: Text(e is Exception ? '$e'.replaceFirst('Exception: ', '') : 'Could not start the download.'),
+        ),
+      );
+    }
+  }
+}
+
+enum _ReportAction { view, edit, download }
+
+PopupMenuItem<_ReportAction> _reportActionMenuItem(
+  _ReportAction action,
+  IconData icon,
+  String label,
+) {
+  return PopupMenuItem<_ReportAction>(
+    value: action,
+    child: _ReportActionRow(icon: icon, label: label),
+  );
+}
+
+class _ReportActionRow extends StatelessWidget {
+  const _ReportActionRow({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.primary),
+        const SizedBox(width: 10),
+        Text(label, style: const TextStyle(fontSize: 13.5, color: Colors.black)),
+      ],
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ankshastri/data/models/case_paper.dart';
@@ -11,6 +13,9 @@ import 'package:ankshastri/viewmodels/main_report_form_view_model.dart';
 
 class _CapturingRepository implements ReportRepository {
   MainReport? created;
+  MainReport? updated;
+  String? updatedId;
+  MainReport? editFixture;
 
   @override
   Future<PagedResult<GeneratedReport>> getReports({
@@ -45,6 +50,53 @@ class _CapturingRepository implements ReportRepository {
       id: 'mx1',
       kind: ReportKind.main,
       clientName: report.clientName,
+      createdOn: DateTime(2025, 6, 1),
+      status: ReportStatus.ready,
+      pages: 24,
+    );
+  }
+
+  @override
+  Future<Uint8List> fetchReportPdf(GeneratedReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<CasePaper> fetchCasePaperForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MobileReport> fetchMobileReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MiniReport> fetchMiniReportForEdit(String id) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<MainReport> fetchMainReportForEdit(String id) async => editFixture!;
+
+  @override
+  Future<GeneratedReport> updateCasePaper(String id, CasePaper paper) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMobileReport(
+          String id, MobileReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMiniReport(
+          String id, MiniReport report) async =>
+      throw UnimplementedError();
+
+  @override
+  Future<GeneratedReport> updateMainReport(String id, MainReport paper) async {
+    updatedId = id;
+    updated = paper;
+    return GeneratedReport(
+      id: id,
+      kind: ReportKind.main,
+      clientName: paper.clientName,
       createdOn: DateTime(2025, 6, 1),
       status: ReportStatus.ready,
       pages: 24,
@@ -93,5 +145,15 @@ void main() {
 
     await vm.save();
     expect(repo.created!.nameSynOptions.length, 1);
+  });
+
+  test('composes the selected language type for the repository', () async {
+    final repo = _CapturingRepository();
+    final vm = MainReportFormViewModel(repository: repo);
+    vm.setNameSyn(0, firstName: 'Asha', surname: 'Rao');
+    vm.setLanguageType(Language.hindi);
+
+    expect(await vm.save(), isTrue);
+    expect(repo.created!.languageType, Language.hindi);
   });
 }

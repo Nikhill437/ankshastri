@@ -29,18 +29,27 @@ final List<TextInputFormatter> _digitsListOnly = [
   FilteringTextInputFormatter.allow(RegExp(r'[0-9, ]')),
 ];
 
-/// Generate Reports › Case Paper. Pops with the created [GeneratedReport], or
-/// `null` if the user backs out. Field set mirrors the platform's Case Paper
-/// form: basic information, challenges, business names and mobile numbers.
+/// Generate Reports › Case Paper. Pops with the created/updated
+/// [GeneratedReport], or `null` if the user backs out. Pass [editId] to edit
+/// an existing report instead of creating a new one. Field set mirrors the
+/// platform's Case Paper form: basic information, challenges, business names
+/// and mobile numbers.
 class CasePaperFormScreen extends StatelessWidget {
-  const CasePaperFormScreen({super.key});
+  const CasePaperFormScreen({super.key, this.editId});
+
+  /// The existing report's id, when editing.
+  final String? editId;
 
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<CasePaperFormViewModel>(
-      viewModelBuilder: () =>
-          CasePaperFormViewModel(repository: Locator.reportRepository),
+      viewModelBuilder: () => CasePaperFormViewModel(
+        repository: Locator.reportRepository,
+        editId: editId,
+      ),
+      onModelReady: (vm) => vm.loadForEdit(),
       builder: (context, vm, _) {
+        final isEditing = vm.isEditing;
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
@@ -53,26 +62,35 @@ class CasePaperFormScreen extends StatelessWidget {
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
-                'Case Paper',
-                style: TextStyle(
+              child: Text(
+                isEditing ? 'Edit Case Paper' : 'Case Paper',
+                style: const TextStyle(
                     fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ),
             actions: [
-              TextButton(
-                onPressed: vm.isBusy ? null : () => _create(context, vm),
-                child: Text(
-                  vm.isBusy ? 'Creating…' : 'Create',
-                  style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w700),
+              if (vm.isLoaded)
+                TextButton(
+                  onPressed: vm.isBusy ? null : () => _create(context, vm),
+                  child: Text(
+                    vm.isBusy
+                        ? (isEditing ? 'Saving…' : 'Creating…')
+                        : (isEditing ? 'Save' : 'Create'),
+                    style: const TextStyle(
+                        color: AppColors.primary, fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
             ],
           ),
           body: CosmicBackground(
             child: SafeArea(
-              child: ListView(
+              child: !vm.isLoaded
+                  ? const Center(
+                      child:
+                          CircularProgressIndicator(color: AppColors.primary),
+                    )
+                  : ListView(
+                key: ValueKey(vm.isLoaded),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
                   Entrance(child: _BasicInfoSection(vm: vm)),
@@ -86,7 +104,6 @@ class CasePaperFormScreen extends StatelessWidget {
                       onChanged: vm.setChallenge,
                       onAdd: vm.addChallenge,
                       onRemove: vm.removeChallenge,
-                      helperText: 'At least one field is required',
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -117,11 +134,14 @@ class CasePaperFormScreen extends StatelessWidget {
                   ),
                   if (vm.hasError) ...[
                     const SizedBox(height: 14),
-                    FormErrorText(vm.errorMessage ?? 'Could not create.'),
+                    FormErrorText(vm.errorMessage ??
+                        (isEditing ? 'Could not save.' : 'Could not create.')),
                   ],
                   const SizedBox(height: 22),
                   GradientButton(
-                    label: vm.isBusy ? 'Creating…' : 'Create Case Paper',
+                    label: vm.isBusy
+                        ? (isEditing ? 'Saving…' : 'Creating…')
+                        : (isEditing ? 'Save Changes' : 'Create Case Paper'),
                     icon: Icons.check_rounded,
                     onPressed: vm.isBusy ? null : () => _create(context, vm),
                   ),
@@ -191,6 +211,14 @@ class _BasicInfoSection extends StatelessWidget {
           items: Gender.values,
           itemLabel: (g) => g.label,
           onChanged: vm.setGender,
+        ),
+        AppDropdownField<Language>(
+          label: 'Language',
+          hint: 'Select Language',
+          value: vm.languageType,
+          items: Language.values,
+          itemLabel: (l) => l.label,
+          onChanged: vm.setLanguageType,
         ),
         AppDateField(
           label: 'Date Of Birth',

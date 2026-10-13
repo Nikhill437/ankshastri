@@ -7,9 +7,18 @@ import '../data/repositories/report_repository.dart';
 /// This is the combined form: basic info, challenges, business names, mobile
 /// numbers and templates.
 class MiniReportFormViewModel extends BaseViewModel {
-  MiniReportFormViewModel({required this.repository});
+  MiniReportFormViewModel({required this.repository, this.editId});
 
   final ReportRepository repository;
+
+  /// The existing report's id when editing, else `null` (creating new).
+  final String? editId;
+  bool get isEditing => editId != null;
+
+  bool _loaded = false;
+  /// `true` once an existing report's data has finished loading — or
+  /// immediately when creating new (nothing to load).
+  bool get isLoaded => !isEditing || _loaded;
 
   static const frontCoverOptions = 6;
   static const borderOptions = 6;
@@ -21,6 +30,7 @@ class MiniReportFormViewModel extends BaseViewModel {
   String nickname1 = '';
   String nickname2 = '';
   Gender? gender;
+  Language? languageType;
   DateTime? dateOfBirth;
 
   // --- Repeatable groups --------------------------------------------
@@ -47,6 +57,7 @@ class MiniReportFormViewModel extends BaseViewModel {
   void setNickname2(String v) => _touch(() => nickname2 = v);
 
   void setGender(Gender? v) => _set(() => gender = v);
+  void setLanguageType(Language? v) => _set(() => languageType = v);
   void setDateOfBirth(DateTime v) => _set(() => dateOfBirth = v);
 
   void setChallenge(int i, String v) => _touch(() => challenges[i] = v);
@@ -134,6 +145,7 @@ class MiniReportFormViewModel extends BaseViewModel {
       nickname1: clean(nickname1),
       nickname2: clean(nickname2),
       gender: gender,
+      languageType: languageType,
       dateOfBirth: dateOfBirth!,
       challenges: _clean(challenges),
       businessNames: _clean(businessNames),
@@ -141,6 +153,39 @@ class MiniReportFormViewModel extends BaseViewModel {
       frontCoverLayout: frontCoverLayout,
       borderLayout: borderLayout,
     );
+  }
+
+  /// Loads an existing report's data to prefill the form. No-op when
+  /// creating new ([editId] is `null`).
+  Future<void> loadForEdit() async {
+    if (editId == null) return;
+    setBusy();
+    try {
+      final paper = await repository.fetchMiniReportForEdit(editId!);
+      name = paper.name;
+      middleName = paper.middleName ?? '';
+      surname = paper.surname;
+      nickname1 = paper.nickname1 ?? '';
+      nickname2 = paper.nickname2 ?? '';
+      gender = paper.gender;
+      languageType = paper.languageType;
+      dateOfBirth = paper.dateOfBirth;
+      challenges
+        ..clear()
+        ..addAll(paper.challenges.isEmpty ? [''] : paper.challenges);
+      businessNames
+        ..clear()
+        ..addAll(paper.businessNames.isEmpty ? [''] : paper.businessNames);
+      mobileNumbers
+        ..clear()
+        ..addAll(paper.mobileNumbers.isEmpty ? [''] : paper.mobileNumbers);
+      frontCoverLayout = paper.frontCoverLayout;
+      borderLayout = paper.borderLayout;
+      _loaded = true;
+      setSuccess();
+    } catch (e) {
+      setError(e);
+    }
   }
 
   Future<bool> save() async {
@@ -151,7 +196,9 @@ class MiniReportFormViewModel extends BaseViewModel {
     }
     setBusy();
     try {
-      _created = await repository.createMiniReport(_compose());
+      _created = isEditing
+          ? await repository.updateMiniReport(editId!, _compose())
+          : await repository.createMiniReport(_compose());
       setSuccess();
       return true;
     } catch (e) {

@@ -1,3 +1,5 @@
+import 'report_edit_json.dart';
+
 /// Input for a Case Paper report (Generate Reports › Case Paper).
 enum Gender { male, female, other }
 
@@ -9,6 +11,41 @@ extension GenderLabel on Gender {
       };
 }
 
+/// Case-insensitive: the GET response uses lowercase (`"male"`) but the
+/// update payload example uses the capitalized label (`"Male"`).
+Gender? parseApiGender(dynamic raw) {
+  if (raw is! String) return null;
+  final lower = raw.toLowerCase();
+  for (final g in Gender.values) {
+    if (g.name == lower) return g;
+  }
+  return null;
+}
+
+/// Report copy language — shared by every Generate Reports form.
+enum Language { hindi, marathi }
+
+extension LanguageLabel on Language {
+  String get label => switch (this) {
+        Language.hindi => 'Hindi',
+        Language.marathi => 'Marathi',
+      };
+
+  /// Wire value for the `report_language` payload field.
+  String get apiValue => switch (this) {
+        Language.hindi => 'hi',
+        Language.marathi => 'mr',
+      };
+}
+
+Language? parseApiLanguage(dynamic raw) {
+  if (raw is! String) return null;
+  for (final l in Language.values) {
+    if (l.apiValue == raw) return l;
+  }
+  return null;
+}
+
 class CasePaper {
   const CasePaper({
     required this.name,
@@ -18,6 +55,7 @@ class CasePaper {
     this.nickname1,
     this.nickname2,
     this.gender,
+    this.languageType,
     this.favourableNumbers,
     this.nonFavourableNumbers,
     this.challenges = const [],
@@ -31,6 +69,7 @@ class CasePaper {
   final String? nickname1;
   final String? nickname2;
   final Gender? gender;
+  final Language? languageType;
   final DateTime dateOfBirth;
   final String? favourableNumbers;
   final String? nonFavourableNumbers;
@@ -41,6 +80,25 @@ class CasePaper {
   String get fullName => [name, middleName, surname]
       .where((p) => p != null && p.trim().isNotEmpty)
       .join(' ');
+
+  /// Parses `GET /reports/case-paper/{id}`'s `data` object (edit prefill).
+  factory CasePaper.fromApiJson(Map<String, dynamic> json) {
+    return CasePaper(
+      name: json['first_name'] as String? ?? '',
+      middleName: parseApiString(json['middle_name']),
+      surname: json['last_name'] as String? ?? '',
+      nickname1: parseApiString(json['nick_name']),
+      nickname2: parseApiString(json['opt_nick_name']),
+      gender: parseApiGender(json['gender']),
+      languageType: parseApiLanguage(json['report_language']),
+      dateOfBirth: parseApiDate(json['birth_date']) ?? DateTime.now(),
+      favourableNumbers: parseApiString(json['favourable_number']),
+      nonFavourableNumbers: parseApiString(json['non_favourable_numbers']),
+      challenges: parseApiStringList(json['challenges']),
+      businessNames: parseApiStringList(json['business_name']),
+      mobileNumbers: parseApiStringList(json['mobile_no']),
+    );
+  }
 
   /// (Mulank, Bhagyank, Destiny) — classic numerology reductions of the DOB.
   (int, int, int) get numerology {

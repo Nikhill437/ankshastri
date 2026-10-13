@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import '../core/locator.dart';
+import '../core/view_model_builder.dart';
+import '../theme/app_theme.dart';
+import '../viewmodels/business_name_calculator_view_model.dart';
+import '../widgets/analysis_result_card.dart';
+import '../widgets/cosmic_background.dart';
+import '../widgets/entrance.dart';
+import '../widgets/form_kit.dart';
+import '../widgets/gradient_button.dart';
+
+/// Dashboard › Calculator › Business Name. Sums a business name's Chaldean
+/// letter values and looks up its numerology insight from
+/// `/analysis/predict` — free text (numbers/"&"/"-" are common in business
+/// names), unlike the personal Name calculator.
+class BusinessNameCalculatorScreen extends StatelessWidget {
+  const BusinessNameCalculatorScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ViewModelBuilder<BusinessNameCalculatorViewModel>(
+      viewModelBuilder: () => BusinessNameCalculatorViewModel(
+          repository: Locator.analysisRepository),
+      builder: (context, vm, _) {
+        return Scaffold(
+          extendBodyBehindAppBar: true,
+          appBar: AppBar(
+            leadingWidth: 78,
+            leading: TextButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              child: const Text('Close', style: TextStyle(color: Colors.black)),
+            ),
+            title: ShaderMask(
+              shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
+              child: const Text(
+                'Business Name Calculator',
+                style:
+                    TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+              ),
+            ),
+          ),
+          body: CosmicBackground(
+            child: SafeArea(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                children: [
+                  Entrance(
+                    child: CollapsibleSection(
+                      title: 'Enter Business Name',
+                      children: [
+                        AppTextField(
+                          label: 'Business Name',
+                          required: true,
+                          initialValue: vm.name,
+                          onChanged: vm.setName,
+                        ),
+                        if (vm.hasError) ...[
+                          FormErrorText(
+                              vm.errorMessage ?? 'Could not calculate.'),
+                          const SizedBox(height: 10),
+                        ],
+                        GradientButton(
+                          label: vm.isBusy ? 'Analyzing…' : 'Calculate',
+                          icon: Icons.auto_awesome,
+                          onPressed: vm.isBusy ? null : vm.calculate,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (vm.prediction != null && vm.score != null) ...[
+                    const SizedBox(height: 14),
+                    Entrance(
+                      delay: const Duration(milliseconds: 80),
+                      child: AnalysisResultCard(
+                        inputValue: vm.name.trim(),
+                        score: vm.score!,
+                        prediction: vm.prediction!,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

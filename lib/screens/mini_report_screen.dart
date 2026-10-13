@@ -4,7 +4,6 @@ import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/mini_report.dart';
 import '../theme/app_theme.dart';
-import '../theme/cosmic_theme.dart';
 import '../viewmodels/mini_report_form_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
@@ -24,16 +23,24 @@ final List<TextInputFormatter> _mobileNumberOnly = [
 
 /// Generate Reports › Mini Report. The combined form — basic information,
 /// challenges, business names, mobile numbers and cover templates. Pops with
-/// the created report, or `null` if the user backs out.
+/// the created/updated report, or `null` if the user backs out. Pass [editId]
+/// to edit an existing report instead of creating a new one.
 class MiniReportScreen extends StatelessWidget {
-  const MiniReportScreen({super.key});
+  const MiniReportScreen({super.key, this.editId});
+
+  /// The existing report's id, when editing.
+  final String? editId;
 
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<MiniReportFormViewModel>(
-      viewModelBuilder: () =>
-          MiniReportFormViewModel(repository: Locator.reportRepository),
+      viewModelBuilder: () => MiniReportFormViewModel(
+        repository: Locator.reportRepository,
+        editId: editId,
+      ),
+      onModelReady: (vm) => vm.loadForEdit(),
       builder: (context, vm, _) {
+        final isEditing = vm.isEditing;
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
@@ -46,26 +53,35 @@ class MiniReportScreen extends StatelessWidget {
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
-                'Mini Report',
-                style: TextStyle(
+              child: Text(
+                isEditing ? 'Edit Mini Report' : 'Mini Report',
+                style: const TextStyle(
                     fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ),
             actions: [
-              TextButton(
-                onPressed: vm.isBusy ? null : () => _create(context, vm),
-                child: Text(
-                  vm.isBusy ? 'Creating…' : 'Create',
-                  style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w700),
+              if (vm.isLoaded)
+                TextButton(
+                  onPressed: vm.isBusy ? null : () => _create(context, vm),
+                  child: Text(
+                    vm.isBusy
+                        ? (isEditing ? 'Saving…' : 'Creating…')
+                        : (isEditing ? 'Save' : 'Create'),
+                    style: const TextStyle(
+                        color: AppColors.primary, fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
             ],
           ),
           body: CosmicBackground(
             child: SafeArea(
-              child: ListView(
+              child: !vm.isLoaded
+                  ? const Center(
+                      child:
+                          CircularProgressIndicator(color: AppColors.primary),
+                    )
+                  : ListView(
+                key: ValueKey(vm.isLoaded),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
                   Entrance(child: _BasicInfoSection(vm: vm)),
@@ -79,7 +95,7 @@ class MiniReportScreen extends StatelessWidget {
                       onChanged: vm.setChallenge,
                       onAdd: vm.addChallenge,
                       onRemove: vm.removeChallenge,
-                      helperText: 'At least one field is required',
+                      // helperText: 'At least one field is required',
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -123,11 +139,14 @@ class MiniReportScreen extends StatelessWidget {
                   ),
                   if (vm.hasError) ...[
                     const SizedBox(height: 14),
-                    FormErrorText(vm.errorMessage ?? 'Could not create.'),
+                    FormErrorText(vm.errorMessage ??
+                        (isEditing ? 'Could not save.' : 'Could not create.')),
                   ],
                   const SizedBox(height: 22),
                   GradientButton(
-                    label: vm.isBusy ? 'Creating…' : 'Create Mini Report',
+                    label: vm.isBusy
+                        ? (isEditing ? 'Saving…' : 'Creating…')
+                        : (isEditing ? 'Save Changes' : 'Create Mini Report'),
                     icon: Icons.check_rounded,
                     onPressed: vm.isBusy ? null : () => _create(context, vm),
                   ),
@@ -197,6 +216,14 @@ class _BasicInfoSection extends StatelessWidget {
           items: Gender.values,
           itemLabel: (g) => g.label,
           onChanged: vm.setGender,
+        ),
+        AppDropdownField<Language>(
+          label: 'Language',
+          hint: 'Select Language',
+          value: vm.languageType,
+          items: Language.values,
+          itemLabel: (l) => l.label,
+          onChanged: vm.setLanguageType,
         ),
         AppDateField(
           label: 'Date Of Birth',

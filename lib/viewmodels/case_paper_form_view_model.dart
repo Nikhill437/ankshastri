@@ -3,11 +3,22 @@ import '../data/models/case_paper.dart';
 import '../data/models/generated_report.dart';
 import '../data/repositories/report_repository.dart';
 
-/// ViewModel for the Case Paper creation form (Generate Reports › Case Paper).
+/// ViewModel for the Case Paper creation/edit form (Generate Reports › Case
+/// Paper). Pass [editId] to load and edit an existing report instead of
+/// creating a new one.
 class CasePaperFormViewModel extends BaseViewModel {
-  CasePaperFormViewModel({required this.repository});
+  CasePaperFormViewModel({required this.repository, this.editId});
 
   final ReportRepository repository;
+
+  /// The existing report's id when editing, else `null` (creating new).
+  final String? editId;
+  bool get isEditing => editId != null;
+
+  bool _loaded = false;
+  /// `true` once an existing report's data has finished loading — or
+  /// immediately when creating new (nothing to load).
+  bool get isLoaded => !isEditing || _loaded;
 
   // --- Basic Information ------------------------------------------------
   String name = '';
@@ -16,6 +27,7 @@ class CasePaperFormViewModel extends BaseViewModel {
   String nickname1 = '';
   String nickname2 = '';
   Gender? gender;
+  Language? languageType;
   DateTime? dateOfBirth;
   String favourableNumbers = '';
   String nonFavourableNumbers = '';
@@ -45,6 +57,7 @@ class CasePaperFormViewModel extends BaseViewModel {
       _touch(() => nonFavourableNumbers = v);
 
   void setGender(Gender? v) => _set(() => gender = v);
+  void setLanguageType(Language? v) => _set(() => languageType = v);
   void setDateOfBirth(DateTime v) => _set(() => dateOfBirth = v);
 
   void setChallenge(int i, String v) => _touch(() => challenges[i] = v);
@@ -131,6 +144,7 @@ class CasePaperFormViewModel extends BaseViewModel {
       nickname1: clean(nickname1),
       nickname2: clean(nickname2),
       gender: gender,
+      languageType: languageType,
       dateOfBirth: dateOfBirth!,
       favourableNumbers: clean(favourableNumbers),
       nonFavourableNumbers: clean(nonFavourableNumbers),
@@ -142,6 +156,39 @@ class CasePaperFormViewModel extends BaseViewModel {
     );
   }
 
+  /// Loads an existing report's data to prefill the form. No-op when
+  /// creating new ([editId] is `null`).
+  Future<void> loadForEdit() async {
+    if (editId == null) return;
+    setBusy();
+    try {
+      final paper = await repository.fetchCasePaperForEdit(editId!);
+      name = paper.name;
+      middleName = paper.middleName ?? '';
+      surname = paper.surname;
+      nickname1 = paper.nickname1 ?? '';
+      nickname2 = paper.nickname2 ?? '';
+      gender = paper.gender;
+      languageType = paper.languageType;
+      dateOfBirth = paper.dateOfBirth;
+      favourableNumbers = paper.favourableNumbers ?? '';
+      nonFavourableNumbers = paper.nonFavourableNumbers ?? '';
+      challenges
+        ..clear()
+        ..addAll(paper.challenges.isEmpty ? [''] : paper.challenges);
+      businessNames
+        ..clear()
+        ..addAll(paper.businessNames.isEmpty ? [''] : paper.businessNames);
+      mobileNumbers
+        ..clear()
+        ..addAll(paper.mobileNumbers.isEmpty ? [''] : paper.mobileNumbers);
+      _loaded = true;
+      setSuccess();
+    } catch (e) {
+      setError(e);
+    }
+  }
+
   Future<bool> save() async {
     final error = validationError;
     if (error != null) {
@@ -150,7 +197,9 @@ class CasePaperFormViewModel extends BaseViewModel {
     }
     setBusy();
     try {
-      _created = await repository.createCasePaper(_compose());
+      _created = isEditing
+          ? await repository.updateCasePaper(editId!, _compose())
+          : await repository.createCasePaper(_compose());
       setSuccess();
       return true;
     } catch (e) {

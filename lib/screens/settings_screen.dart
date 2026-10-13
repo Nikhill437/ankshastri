@@ -164,6 +164,7 @@ class _ProfileHeader extends StatelessWidget {
             icon: Icons.edit_outlined,
             expand: false,
             height: 42,
+            width: 160,
             style: GradientButtonStyle.outlined,
             onPressed: () {},
           ),
@@ -187,7 +188,7 @@ class _SectionLabel extends StatelessWidget {
           fontSize: 11,
           letterSpacing: 1.6,
           fontWeight: FontWeight.w600,
-          color: CosmicTheme.of(context).textMuted,
+          color: Colors.black,
         ),
       ),
     );

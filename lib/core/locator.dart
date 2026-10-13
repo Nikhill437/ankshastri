@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../data/repositories/analysis_repository.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/dashboard_repository.dart';
 import '../data/repositories/lookup_repository.dart';
@@ -36,6 +37,7 @@ class Locator {
         ApiDashboardRepository(dio: dio, tokenStorage: tokenStorage);
     lookupRepository = ApiLookupRepository(dio: dio);
     settingsRepository = InMemorySettingsRepository(tokenStorage: tokenStorage);
+    analysisRepository = ApiAnalysisRepository(dio: dio);
   }
 
   // --- Feature repositories ------------------------------------------
@@ -46,4 +48,5 @@ class Locator {
   static ModulesRepository modulesRepository = InMemoryModulesRepository();
   static SettingsRepository settingsRepository = InMemorySettingsRepository();
   static LookupRepository lookupRepository = InMemoryLookupRepository();
+  static AnalysisRepository analysisRepository = InMemoryAnalysisRepository();
 }

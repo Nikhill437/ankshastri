@@ -9,7 +9,7 @@ import '../widgets/entrance.dart';
 import '../widgets/form_kit.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
-import 'dashboard_screen.dart';
+import 'home_shell.dart';
 
 /// Login screen. On success it stores the full response + JWT (in the
 /// repository) and replaces itself with the dashboard.
@@ -93,7 +93,7 @@ class _LoginCard extends StatelessWidget {
             enabled: !vm.isBusy,
             cursorColor: AppColors.primary,
             style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
-            decoration: appFieldDecoration(context, hint: 'admin'),
+            decoration: appFieldDecoration(context, hint: 'Enter your email or username'),
           ),
           const SizedBox(height: 16),
           const FieldLabel('Password', required: true),
@@ -105,7 +105,7 @@ class _LoginCard extends StatelessWidget {
             onSubmitted: (_) => _submit(context),
             cursorColor: AppColors.primary,
             style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
-            decoration: appFieldDecoration(context, hint: '••••••••').copyWith(
+            decoration: appFieldDecoration(context, hint: 'Enter your password').copyWith(
               suffixIcon: IconButton(
                 onPressed: vm.toggleObscurePassword,
                 icon: Icon(
@@ -138,7 +138,7 @@ class _LoginCard extends StatelessWidget {
     final ok = await vm.login();
     if (ok && context.mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const DashboardScreen()),
+        MaterialPageRoute(builder: (_) => const HomeShell()),
       );
     }
   }

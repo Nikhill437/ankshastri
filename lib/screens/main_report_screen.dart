@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
+import '../data/models/main_report.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import '../viewmodels/main_report_form_view_model.dart';
@@ -10,16 +11,24 @@ import '../widgets/form_kit.dart';
 import '../widgets/gradient_button.dart';
 
 /// Generate Reports › Main Report. The platform's most detailed report form.
-/// Pops with the created report, or `null` if the user backs out.
+/// Pops with the created/updated report, or `null` if the user backs out.
+/// Pass [editId] to edit an existing report instead of creating a new one.
 class MainReportScreen extends StatelessWidget {
-  const MainReportScreen({super.key});
+  const MainReportScreen({super.key, this.editId});
+
+  /// The existing report's id, when editing.
+  final String? editId;
 
   @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<MainReportFormViewModel>(
-      viewModelBuilder: () =>
-          MainReportFormViewModel(repository: Locator.reportRepository),
+      viewModelBuilder: () => MainReportFormViewModel(
+        repository: Locator.reportRepository,
+        editId: editId,
+      ),
+      onModelReady: (vm) => vm.loadForEdit(),
       builder: (context, vm, _) {
+        final isEditing = vm.isEditing;
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
@@ -32,26 +41,33 @@ class MainReportScreen extends StatelessWidget {
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
-                'Main Report',
-                style: TextStyle(
+              child: Text(
+                isEditing ? 'Edit Main Report' : 'Main Report',
+                style: const TextStyle(
                     fontWeight: FontWeight.w700, color: Colors.white),
               ),
             ),
             actions: [
-              TextButton(
-                onPressed: vm.isBusy ? null : () => _create(context, vm),
-                child: Text(
-                  vm.isBusy ? 'Saving…' : 'Save',
-                  style: const TextStyle(
-                      color: AppColors.primary, fontWeight: FontWeight.w700),
+              if (vm.isLoaded)
+                TextButton(
+                  onPressed: vm.isBusy ? null : () => _create(context, vm),
+                  child: Text(
+                    vm.isBusy ? 'Saving…' : 'Save',
+                    style: const TextStyle(
+                        color: AppColors.primary, fontWeight: FontWeight.w700),
+                  ),
                 ),
-              ),
             ],
           ),
           body: CosmicBackground(
             child: SafeArea(
-              child: ListView(
+              child: !vm.isLoaded
+                  ? const Center(
+                      child:
+                          CircularProgressIndicator(color: AppColors.primary),
+                    )
+                  : ListView(
+                key: ValueKey(vm.isLoaded),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
                   _entrance(0, _CasePaperSection(vm: vm)),
@@ -81,7 +97,11 @@ class MainReportScreen extends StatelessWidget {
                   ],
                   const SizedBox(height: 22),
                   GradientButton(
-                    label: vm.isBusy ? 'Saving…' : 'Save Main Report',
+                    label: vm.isBusy
+                        ? 'Saving…'
+                        : (isEditing
+                            ? 'Save Changes'
+                            : 'Save Main Report'),
                     icon: Icons.check_rounded,
                     onPressed: vm.isBusy ? null : () => _create(context, vm),
                   ),
@@ -135,6 +155,14 @@ class _CasePaperSection extends StatelessWidget {
           items: MainReportFormViewModel.casePapers,
           itemLabel: (v) => v,
           onChanged: vm.setLinkedCasePaper,
+        ),
+        AppDropdownField<Language>(
+          label: 'Language',
+          hint: 'Select Language',
+          value: vm.languageType,
+          items: Language.values,
+          itemLabel: (l) => l.label,
+          onChanged: vm.setLanguageType,
         ),
       ],
     );

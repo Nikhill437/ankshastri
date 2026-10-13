@@ -24,6 +24,12 @@ class ApiConfig {
   static const String dashboardReportsCountAdmin =
       '/dashboard/getReportsCountAdmin';
   static const String userRoleList = '/lookups/userRole/list';
+  static const String analysisPredict = '/analysis/predict';
+
+  /// `GET /reports/generate/{recordType}/{reportId}?action=view&output=stream`
+  /// — streams the generated report's PDF bytes.
+  static String reportStreamPath(String recordType, String reportId) =>
+      '/reports/generate/$recordType/$reportId';
 
   /// Options `extra` flag that tells [AuthInterceptor] to skip the bearer
   /// header for a request (e.g. the login call itself).

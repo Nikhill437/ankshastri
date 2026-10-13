@@ -11,6 +11,19 @@ extension ReportKindLabel on ReportKind {
       };
 }
 
+extension ReportKindRecordType on ReportKind {
+  /// Matches the `record_type` values the backend uses — both what
+  /// `/reports/list` returns (see [GeneratedReport.fromApiJson]) and what the
+  /// `/reports/*-paper` create endpoints and `/reports/generate/*` streaming
+  /// endpoint expect.
+  String get apiRecordType => switch (this) {
+        ReportKind.casePaper => 'casepaper',
+        ReportKind.mobile => 'mobile_report',
+        ReportKind.mini => 'mini_report',
+        ReportKind.main => 'main_report',
+      };
+}
+
 enum ReportStatus { queued, processing, ready, delivered }
 
 extension ReportStatusLabel on ReportStatus {
@@ -82,11 +95,10 @@ class GeneratedReport {
     );
   }
 
-  static ReportKind? _kindFromRecordType(String? recordType) => switch (recordType) {
-        'casepaper' => ReportKind.casePaper,
-        'mobile_report' => ReportKind.mobile,
-        'mini_report' => ReportKind.mini,
-        'main_report' => ReportKind.main,
-        _ => null,
-      };
+  static ReportKind? _kindFromRecordType(String? recordType) {
+    for (final kind in ReportKind.values) {
+      if (kind.apiRecordType == recordType) return kind;
+    }
+    return null;
+  }
 }

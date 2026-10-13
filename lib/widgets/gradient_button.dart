@@ -16,6 +16,7 @@ class GradientButton extends StatelessWidget {
     this.style = GradientButtonStyle.filled,
     this.expand = true,
     this.height = 48,
+    this.width,
   });
 
   final String label;
@@ -25,7 +26,7 @@ class GradientButton extends StatelessWidget {
   final GradientButtonStyle style;
   final bool expand;
   final double height;
-
+  final double? width;
   @override
   Widget build(BuildContext context) {
     final isOutlined = style == GradientButtonStyle.outlined;
@@ -86,7 +87,7 @@ class GradientButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           borderRadius: radius,
-          child: SizedBox(height: height, child: Center(child: content)),
+          child: SizedBox(height: height,width: width, child: Center(child: content)),
         ),
       ),
     );

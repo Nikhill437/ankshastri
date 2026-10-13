@@ -37,7 +37,13 @@ dependencies:
   google_fonts: ^6.2.1
   dio: ^5.7.0
   shared_preferences: ^2.3.2
+  flutter_html: ^3.0.0-beta.2
+  html: 0.15.6
   image_picker: ^1.1.2
+  printing: ^5.13.4
+  flutter_downloader: ^1.11.8
+  permission_handler: ^11.3.1
+  path_provider: ^2.1.4
 
 dev_dependencies:
   flutter_test:
@@ -49,6 +55,12 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+# flutter_html 3.0.0 calls an internal `html` package API that was removed in
+# html 0.15.7 (our range would otherwise resolve there) — pin to the last
+# version that still has it until flutter_html publishes a fix.
+dependency_overrides:
+  html: 0.15.6
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

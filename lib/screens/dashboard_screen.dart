@@ -5,20 +5,18 @@ import '../data/models/dashboard_data.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import '../viewmodels/dashboard_view_model.dart';
-import '../widgets/cosmic_avatar.dart';
-import '../widgets/constellation_art.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/glass_card.dart';
-import '../widgets/gradient_button.dart';
 import '../widgets/report_card.dart';
 import 'case_paper_form_screen.dart';
 import 'main_report_screen.dart';
 import 'mini_report_screen.dart';
 import 'mobile_report_screen.dart';
-import 'modules_screen.dart';
+import 'business_name_calculator_screen.dart';
+import 'mobile_number_calculator_screen.dart';
+import 'name_calculator_screen.dart';
 import 'report_list_screen.dart';
-import 'settings_screen.dart';
 
 /// Dashboard (View). All data comes from [DashboardViewModel]; this file only
 /// decides how to render it and maps each [ReportKind] / [CalculatorKind] to an
@@ -174,13 +172,13 @@ class _Header extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _IconButton(
-          icon: Icons.menu,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const ModulesScreen()),
-          ),
-        ),
+        // _IconButton(
+        //   icon: Icons.menu,
+        //   onTap: () => Navigator.push(
+        //     context,
+        //     MaterialPageRoute(builder: (_) => const ModulesScreen()),
+        //   ),
+        // ),
         Expanded(
           child: Column(
             children: [
@@ -207,160 +205,17 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        GestureDetector(
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SettingsScreen()),
-          ),
-          child: CosmicAvatar(initials: initials.isEmpty ? 'KM' : initials),
-        ),
+        // GestureDetector(
+        //   onTap: () => Navigator.push(
+        //     context,
+        //     MaterialPageRoute(builder: (_) => const SettingsScreen()),
+        //   ),
+        //   child: CosmicAvatar(initials: initials.isEmpty ? 'KM' : initials),
+        // ),
       ],
     );
   }
 }
-
-class _IconButton extends StatelessWidget {
-  const _IconButton({required this.icon, this.onTap});
-  final IconData icon;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GlassCard(
-      padding: const EdgeInsets.all(10),
-      borderRadius: 14,
-      onTap: onTap,
-      child: Icon(icon, size: 20, color: CosmicTheme.of(context).textPrimary),
-    );
-  }
-}
-
-class _PremiumBanner extends StatelessWidget {
-  const _PremiumBanner();
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(22),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: AppColors.premiumBanner,
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.35),
-              blurRadius: 26,
-              offset: const Offset(0, 12),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -20,
-              top: -10,
-              child: ConstellationArt(
-                size: 160,
-                seed: 11,
-                color: Colors.white,
-                opacity: 0.35,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Premium Plan',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Unlock deep numerology insights, priority\ncase papers and exclusive reports.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.4,
-                      color: Colors.white.withValues(alpha: 0.85),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  GradientButton(
-                    label: 'Upgrade Plan',
-                    expand: false,
-                    height: 40,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF3A0A57), Color(0xFF52037A)],
-                    ),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Welcome extends StatelessWidget {
-  const _Welcome({required this.insight});
-  final String insight;
-
-  @override
-  Widget build(BuildContext context) {
-    final cosmic = CosmicTheme.of(context);
-    return GlassCard(
-      glowColor: AppColors.primary,
-      child: Stack(
-        children: [
-          const Positioned(
-            right: -10,
-            top: -14,
-            child: ConstellationArt(size: 120, seed: 5),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.auto_awesome,
-                    color: AppColors.primary,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Today's Insight",
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w700,
-                      color: cosmic.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                insight,
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.4,
-                  color: cosmic.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _Calculators extends StatelessWidget {
   const _Calculators({required this.items});
   final List<CalculatorKind> items;
@@ -423,7 +278,7 @@ class _CalcTile extends StatelessWidget {
     };
 
     return InkWell(
-      onTap: () {},
+      onTap: () => _open(context, kind),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 16),
@@ -473,5 +328,14 @@ class _CalcTile extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  void _open(BuildContext context, CalculatorKind kind) {
+    final Widget screen = switch (kind) {
+      CalculatorKind.name => const NameCalculatorScreen(),
+      CalculatorKind.businessName => const BusinessNameCalculatorScreen(),
+      CalculatorKind.mobileNumber => const MobileNumberCalculatorScreen(),
+    };
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 }

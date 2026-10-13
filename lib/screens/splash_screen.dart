@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/locator.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cosmic_background.dart';
-import 'dashboard_screen.dart';
+import 'home_shell.dart';
 import 'login_screen.dart';
 
 /// Animated launch screen: the Ankshastry logo rises out of the cosmic sky on a
@@ -46,7 +46,7 @@ class _SplashScreenState extends State<SplashScreen>
           PageRouteBuilder(
             transitionDuration: const Duration(milliseconds: 450),
             pageBuilder: (context, a, b) => authed
-                ? const DashboardScreen()
+                ? const HomeShell()
                 : const LoginScreen(),
             transitionsBuilder: (context, anim, sec, child) =>
                 FadeTransition(opacity: anim, child: child),
