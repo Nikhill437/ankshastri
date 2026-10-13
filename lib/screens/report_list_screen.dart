@@ -488,21 +488,26 @@ class _ReportTile extends StatelessWidget {
 
   Future<void> _download(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.primaryDark,
+        content: Text('Preparing report…'),
+        duration: Duration(seconds: 2),
+      ),
+    );
     try {
+      // The OS share sheet (Save to Downloads / Drive / WhatsApp / ...) is
+      // the user-visible confirmation here — no success snackbar needed.
       await ReportFileDownloader.download(report);
-      messenger.showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: AppColors.primaryDark,
-          content: Text('Downloading… check your notifications.'),
-        ),
-      );
     } catch (e) {
       messenger.showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primaryDark,
-          content: Text(e is Exception ? '$e'.replaceFirst('Exception: ', '') : 'Could not start the download.'),
+          content: Text(e is Exception
+              ? '$e'.replaceFirst('Exception: ', '')
+              : 'Could not prepare the report.'),
         ),
       );
     }

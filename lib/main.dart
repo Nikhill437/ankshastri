@@ -1,6 +1,4 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_downloader/flutter_downloader.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'core/locator.dart';
 import 'theme/app_theme.dart';
@@ -14,10 +12,6 @@ Future<void> main() async {
 
   // Networking + token storage (SharedPreferences) must be ready before runApp.
   await Locator.init();
-
-  // Powers the "Download" report action — hands files to the OS's native
-  // Download Manager instead of us managing files/permissions by hand.
-  await FlutterDownloader.initialize(debug: kDebugMode);
 
   runApp(const AnkshastryApp());
 }
