@@ -66,28 +66,28 @@ class _Content extends StatelessWidget {
       children: [
         Entrance(child: _ProfileHeader(profile: profile)),
         const SizedBox(height: 24),
-        Entrance(
-          delay: const Duration(milliseconds: 80),
-          child: const _SectionLabel('Account'),
-        ),
-        const SizedBox(height: 12),
-        Entrance(
-          delay: const Duration(milliseconds: 140),
-          child: GlassCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var i = 0;
-                    i < SettingsViewModel.accountActions.length;
-                    i++) ...[
-                  if (i > 0) const _RowDivider(),
-                  _SettingsRow(action: SettingsViewModel.accountActions[i]),
-                ],
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 20),
+        // Entrance(
+        //   delay: const Duration(milliseconds: 80),
+        //   child: const _SectionLabel('Account'),
+        // ),
+        // const SizedBox(height: 12),
+        // Entrance(
+        //   delay: const Duration(milliseconds: 140),
+        //   child: GlassCard(
+        //     padding: EdgeInsets.zero,
+        //     child: Column(
+        //       children: [
+        //         for (var i = 0;
+        //             i < SettingsViewModel.accountActions.length;
+        //             i++) ...[
+        //           if (i > 0) const _RowDivider(),
+        //           _SettingsRow(action: SettingsViewModel.accountActions[i]),
+        //         ],
+        //       ],
+        //     ),
+        //   ),
+        // ),
+        // const SizedBox(height: 20),
         Entrance(
           delay: const Duration(milliseconds: 200),
           child: const _SectionLabel('Session'),
@@ -158,16 +158,16 @@ class _ProfileHeader extends StatelessWidget {
               color: AppColors.magenta.withValues(alpha: 0.9),
             ),
           ),
-          const SizedBox(height: 18),
-          GradientButton(
-            label: 'Edit Profile',
-            icon: Icons.edit_outlined,
-            expand: false,
-            height: 42,
-            width: 160,
-            style: GradientButtonStyle.outlined,
-            onPressed: () {},
-          ),
+          // const SizedBox(height: 18),
+          // GradientButton(
+          //   label: 'Edit Profile',
+          //   icon: Icons.edit_outlined,
+          //   expand: false,
+          //   height: 42,
+          //   width: 160,
+          //   style: GradientButtonStyle.outlined,
+          //   onPressed: () {},
+          // ),
         ],
       ),
     );
@@ -195,45 +195,45 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({required this.action});
-  final SettingsAction action;
+// class _SettingsRow extends StatelessWidget {
+//   const _SettingsRow({required this.action});
+//   final SettingsAction action;
 
-  @override
-  Widget build(BuildContext context) {
-    final cosmic = CosmicTheme.of(context);
-    final (icon, label) = switch (action) {
-      SettingsAction.editProfile => (Icons.person_outline, 'Edit Profile'),
-      SettingsAction.privacySecurity =>
-        (Icons.lock_outline, 'Privacy & Security'),
-      SettingsAction.notifications =>
-        (Icons.notifications_none, 'Notifications'),
-    };
+//   @override
+//   Widget build(BuildContext context) {
+//     final cosmic = CosmicTheme.of(context);
+//     final (icon, label) = switch (action) {
+//       SettingsAction.editProfile => (Icons.person_outline, 'Edit Profile'),
+//       SettingsAction.privacySecurity =>
+//         (Icons.lock_outline, 'Privacy & Security'),
+//       SettingsAction.notifications =>
+//         (Icons.notifications_none, 'Notifications'),
+//     };
 
-    return InkWell(
-      onTap: () {},
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        child: Row(
-          children: [
-            Icon(icon, size: 20, color: AppColors.magenta),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14.5,
-                  color: cosmic.textPrimary,
-                ),
-              ),
-            ),
-            Icon(Icons.chevron_right, color: cosmic.textMuted),
-          ],
-        ),
-      ),
-    );
-  }
-}
+//     return InkWell(
+//       onTap: () {},
+//       child: Padding(
+//         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+//         child: Row(
+//           children: [
+//             Icon(icon, size: 20, color: AppColors.magenta),
+//             const SizedBox(width: 14),
+//             Expanded(
+//               child: Text(
+//                 label,
+//                 style: TextStyle(
+//                   fontSize: 14.5,
+//                   color: cosmic.textPrimary,
+//                 ),
+//               ),
+//             ),
+//             Icon(Icons.chevron_right, color: cosmic.textMuted),
+//           ],
+//         ),
+//       ),
+//     );
+//   }
+// }
 
 class _RowDivider extends StatelessWidget {
   const _RowDivider();

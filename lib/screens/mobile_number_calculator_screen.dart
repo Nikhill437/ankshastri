@@ -68,7 +68,12 @@ class MobileNumberCalculatorScreen extends StatelessWidget {
                         GradientButton(
                           label: vm.isBusy ? 'Analyzing…' : 'Calculate',
                           icon: Icons.auto_awesome,
-                          onPressed: vm.isBusy ? null : vm.calculate,
+                          onPressed: vm.isBusy
+                              ? null
+                              : () {
+                                  FocusScope.of(context).unfocus();
+                                  vm.calculate();
+                                },
                         ),
                       ],
                     ),

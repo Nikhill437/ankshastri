@@ -50,10 +50,11 @@ class TokenStorage {
     return decoded is Map<String, dynamic> ? decoded : null;
   }
 
+  /// Wipes every key in local storage, not just the session ones — this is
+  /// the app's only [SharedPreferences] user, so a logout should leave
+  /// nothing behind.
   Future<void> clear() async {
     _accessToken = null;
-    await _prefs.remove(_kSession);
-    await _prefs.remove(_kAccessToken);
-    await _prefs.remove(_kRefreshToken);
+    await _prefs.clear();
   }
 }
