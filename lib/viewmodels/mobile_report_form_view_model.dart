@@ -88,9 +88,6 @@ class MobileReportFormViewModel extends BaseViewModel {
       return 'Middle name must contain only alphabets.';
     }
     if (!isEditing && languageType == null) return 'Language is required.';
-    if (_cleanMobileNumbers.isEmpty) {
-      return 'Add at least one mobile number.';
-    }
     for (final mobile in _cleanMobileNumbers) {
       if (!_tenDigitMobile.hasMatch(mobile)) {
         return 'Enter a valid 10 digit mobile number.';
@@ -112,7 +109,6 @@ class MobileReportFormViewModel extends BaseViewModel {
       return 'middleName';
     }
     if (!isEditing && languageType == null) return 'language';
-    if (_cleanMobileNumbers.isEmpty) return 'mobileNumbers';
     for (final mobile in _cleanMobileNumbers) {
       if (!_tenDigitMobile.hasMatch(mobile)) return 'mobileNumbers';
     }

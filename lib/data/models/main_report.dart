@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'case_paper.dart';
 import 'report_edit_json.dart';
 
@@ -200,23 +202,33 @@ class MainReport {
 }
 
 /// `name_syn_opt` is a JSON array of `{firstName, middleName, lastName}`
-/// objects. Tolerates the old semicolon-joined-string format too, for
+/// objects — but the API sometimes sends that array JSON-encoded *as a
+/// string* rather than as real JSON, so a string that looks like `[...]` is
+/// decoded first. Tolerates the old semicolon-joined-string format too, for
 /// records saved before this shape changed.
 List<NameSynOption> _parseNameSynOpt(dynamic raw) {
-  if (raw is List) {
-    return raw
-        .whereType<Map>()
-        .map((e) => NameSynOption(
-              firstName: '${e['firstName'] ?? ''}'.trim(),
-              middleName: '${e['middleName'] ?? ''}'.trim(),
-              surname: '${e['lastName'] ?? ''}'.trim(),
-            ))
-        .where((o) => !o.isBlank)
-        .toList();
-  }
+  List<NameSynOption> fromList(List list) => list
+      .whereType<Map>()
+      .map((e) => NameSynOption(
+            firstName: '${e['firstName'] ?? ''}'.trim(),
+            middleName: '${e['middleName'] ?? ''}'.trim(),
+            surname: '${e['lastName'] ?? ''}'.trim(),
+          ))
+      .where((o) => !o.isBlank)
+      .toList();
+
+  if (raw is List) return fromList(raw);
   if (raw is String) {
     final trimmed = raw.trim();
     if (trimmed.isEmpty || trimmed == '{}' || trimmed == '[]') return const [];
+    if (trimmed.startsWith('[')) {
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is List) return fromList(decoded);
+      } catch (_) {
+        // Not valid JSON after all — fall through to semicolon-splitting.
+      }
+    }
     return trimmed
         .split(';')
         .map((e) => e.trim())
@@ -227,42 +239,65 @@ List<NameSynOption> _parseNameSynOpt(dynamic raw) {
   return const [];
 }
 
-/// `b_name_syn_opt` is a JSON array of `{name}` objects. Tolerates a plain
-/// string list / comma-joined string too, for records saved before this
-/// shape changed.
+/// `b_name_syn_opt` is a JSON array of `{name}` objects — same JSON-encoded-
+/// as-a-string quirk as `name_syn_opt` above. Tolerates a plain string list
+/// / comma-joined string too, for records saved before this shape changed.
 List<String> _parseBusinessNameSyncs(dynamic raw) {
-  if (raw is List) {
-    return raw
-        .map((e) => e is Map ? '${e['name'] ?? ''}' : '$e')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
+  List<String> fromList(List list) => list
+      .map((e) => e is Map ? '${e['name'] ?? ''}' : '$e')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+
+  if (raw is List) return fromList(raw);
+  if (raw is String) {
+    final trimmed = raw.trim();
+    // Unset comes back as the literal string "{}" (not "[]"), which
+    // parseApiStringList doesn't treat as empty — it would otherwise fall
+    // through to comma-splitting and produce a single bogus '{}' entry.
+    if (trimmed == '{}') return const [];
+    if (trimmed.startsWith('[')) {
+      try {
+        final decoded = jsonDecode(trimmed);
+        if (decoded is List) return fromList(decoded);
+      } catch (_) {
+        // Not valid JSON after all — fall through to parseApiStringList.
+      }
+    }
   }
-  // Unset comes back as the literal string "{}" (not "[]"), which
-  // parseApiStringList doesn't treat as empty — it would otherwise fall
-  // through to comma-splitting and produce a single bogus '{}' entry.
-  if (raw is String && raw.trim() == '{}') return const [];
   return parseApiStringList(raw);
 }
 
 /// Parses the `remedies` field — a JSON object of `{physical, vastu, vedic}`
-/// strings, each a comma-joined list of remedies. Tolerates the old
-/// `"Physical: r1; r2|Vastu: ..."` composite-string format too, for records
-/// saved before this shape changed.
+/// strings, each a comma-joined list of remedies — but, like `name_syn_opt`/
+/// `b_name_syn_opt`, the API sometimes sends that object JSON-encoded *as a
+/// string* rather than as real JSON, so a string that looks like `{...}` is
+/// decoded first. Tolerates the old `"Physical: r1; r2|Vastu: ..."`
+/// composite-string format too, for records saved before this shape changed.
 Map<String, List<String>> _parseRemedies(dynamic raw) {
-  if (raw is Map) {
+  Map<String, List<String>> fromMap(Map map) {
     List<String> items(dynamic v) => v is String
         ? v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
         : const [];
     return {
-      if (raw['physical'] != null) 'physical': items(raw['physical']),
-      if (raw['vastu'] != null) 'vastu': items(raw['vastu']),
-      if (raw['vedic'] != null) 'vedic': items(raw['vedic']),
+      if (map['physical'] != null) 'physical': items(map['physical']),
+      if (map['vastu'] != null) 'vastu': items(map['vastu']),
+      if (map['vedic'] != null) 'vedic': items(map['vedic']),
     };
   }
+
+  if (raw is Map) return fromMap(raw);
   if (raw is! String) return const {};
   final trimmed = raw.trim();
   if (trimmed.isEmpty || trimmed == '{}') return const {};
+  if (trimmed.startsWith('{')) {
+    try {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map) return fromMap(decoded);
+    } catch (_) {
+      // Not valid JSON after all — fall through to the old composite format.
+    }
+  }
 
   List<String> items(String seg, String prefix) => seg
       .substring(prefix.length)

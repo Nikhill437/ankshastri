@@ -134,6 +134,7 @@ class AppDateField extends StatelessWidget {
     this.required = false,
     this.hint = 'Select date',
     this.errorText,
+    this.lastSelectableDate,
   });
 
   final String label;
@@ -142,6 +143,11 @@ class AppDateField extends StatelessWidget {
   final bool required;
   final String hint;
   final String? errorText;
+
+  /// Latest date the picker allows choosing — defaults to today. Pass
+  /// yesterday (e.g. `DateTime.now().subtract(const Duration(days: 1))`) to
+  /// block today and every future date, as a Date of Birth field should.
+  final DateTime? lastSelectableDate;
 
   @override
   Widget build(BuildContext context) {
@@ -160,12 +166,12 @@ class AppDateField extends StatelessWidget {
           InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {
-              final now = DateTime.now();
+              final maxDate = lastSelectableDate ?? DateTime.now();
               final picked = await showDatePicker(
                 context: context,
-                initialDate: value ?? DateTime(now.year - 20),
+                initialDate: value ?? maxDate,
                 firstDate: DateTime(1930),
-                lastDate: now,
+                lastDate: maxDate,
                 builder: (context, child) => Theme(
                   data: Theme.of(context).copyWith(
                     colorScheme: const ColorScheme.light(
@@ -412,22 +418,19 @@ class _AppSearchDropdownFieldState<T>
   }
 }
 
-/// A multiselect with a search box filtering a (usually long) option list —
-/// unlike [AppMultiSelectField]'s chip grid, which gets unwieldy past a
-/// handful of items. Used for the Remedies fields, whose option lists run
-/// 26+ long Marathi sentences. Filtering is local/synchronous (the option
-/// list is already in memory), and selected items stay visible as chips
-/// above the search box so they're easy to review or remove without
-/// re-searching for them.
-class AppSearchMultiSelectField<T> extends StatefulWidget {
-  const AppSearchMultiSelectField({
+/// A multiselect that stays collapsed like a normal dropdown — tap it to
+/// reveal the option list (with its own search box, since the Remedies
+/// lists run 26+ long Marathi sentences) in a bottom sheet, instead of
+/// [AppMultiSelectField]'s always-expanded chip grid taking up page space.
+class AppDropdownMultiSelectField<T> extends StatelessWidget {
+  const AppDropdownMultiSelectField({
     super.key,
     required this.label,
     required this.items,
     required this.itemLabel,
     required this.selected,
     required this.onChanged,
-    this.hint = 'Search…',
+    this.hint = 'Select…',
     this.required = false,
   });
 
@@ -439,13 +442,101 @@ class AppSearchMultiSelectField<T> extends StatefulWidget {
   final String hint;
   final bool required;
 
+  void _toggle(T item) {
+    final next = List<T>.of(selected);
+    if (!next.remove(item)) next.add(item);
+    onChanged(next);
+  }
+
   @override
-  State<AppSearchMultiSelectField<T>> createState() =>
-      _AppSearchMultiSelectFieldState<T>();
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(label, required: required),
+          InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () => _open(context),
+            child: InputDecorator(
+              decoration: appFieldDecoration(context),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 14, color: cosmic.textMuted),
+                    ),
+                  ),
+                  Icon(Icons.keyboard_arrow_down, color: cosmic.textMuted),
+                ],
+              ),
+            ),
+          ),
+          if (selected.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final item in selected)
+                    _MultiSelectChip(
+                      label: itemLabel(item),
+                      selected: true,
+                      onTap: () => _toggle(item),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _open(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _DropdownMultiSelectSheet<T>(
+        label: label,
+        items: items,
+        itemLabel: itemLabel,
+        selected: selected,
+        onChanged: onChanged,
+      ),
+    );
+  }
 }
 
-class _AppSearchMultiSelectFieldState<T>
-    extends State<AppSearchMultiSelectField<T>> {
+class _DropdownMultiSelectSheet<T> extends StatefulWidget {
+  const _DropdownMultiSelectSheet({
+    required this.label,
+    required this.items,
+    required this.itemLabel,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String label;
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final List<T> selected;
+  final ValueChanged<List<T>> onChanged;
+
+  @override
+  State<_DropdownMultiSelectSheet<T>> createState() =>
+      _DropdownMultiSelectSheetState<T>();
+}
+
+class _DropdownMultiSelectSheetState<T>
+    extends State<_DropdownMultiSelectSheet<T>> {
+  late final List<T> _selected = List<T>.of(widget.selected);
   final TextEditingController _controller = TextEditingController();
   String _query = '';
 
@@ -456,9 +547,10 @@ class _AppSearchMultiSelectFieldState<T>
   }
 
   void _toggle(T item) {
-    final next = List<T>.of(widget.selected);
-    if (!next.remove(item)) next.add(item);
-    widget.onChanged(next);
+    setState(() {
+      if (!_selected.remove(item)) _selected.add(item);
+    });
+    widget.onChanged(List<T>.of(_selected));
   }
 
   @override
@@ -472,97 +564,107 @@ class _AppSearchMultiSelectFieldState<T>
             .toList();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          FieldLabel(widget.label, required: widget.required),
-          if (widget.selected.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      child: GlassCard(
+        blur: 22,
+        child: SizedBox(
+          height: MediaQuery.of(context).size.height * 0.7,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(
+                    color: cosmic.cardStroke,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Row(
                 children: [
-                  for (final item in widget.selected)
-                    _MultiSelectChip(
-                      label: widget.itemLabel(item),
-                      selected: true,
-                      onTap: () => _toggle(item),
+                  Expanded(
+                    child: Text(
+                      widget.label,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
                     ),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: const Text('Done'),
+                  ),
                 ],
               ),
-            ),
-          TextFormField(
-            controller: _controller,
-            onChanged: (v) => setState(() => _query = v),
-            cursorColor: AppColors.primary,
-            style: const TextStyle(color: Colors.black, fontSize: 14),
-            decoration: appFieldDecoration(context, hint: widget.hint).copyWith(
-              suffixIcon: Icon(Icons.search, size: 18, color: cosmic.textMuted),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.only(top: 6),
-            constraints: const BoxConstraints(maxHeight: 240),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              color:
-                  cosmic.isLight ? const Color(0xFFF3EAFB) : AppColors.cardTop,
-              border: Border.all(color: cosmic.cardStroke),
-            ),
-            child: filtered.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Text(
-                      'No matches',
-                      style: TextStyle(color: cosmic.textMuted, fontSize: 12.5),
-                    ),
-                  )
-                : ListView.separated(
-                    shrinkWrap: true,
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    itemCount: filtered.length,
-                    separatorBuilder: (_, _) =>
-                        Divider(height: 1, color: cosmic.cardStroke),
-                    itemBuilder: (context, i) {
-                      final item = filtered[i];
-                      final isSelected = widget.selected.contains(item);
-                      return InkWell(
-                        onTap: () => _toggle(item),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 10),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                isSelected
-                                    ? Icons.check_circle
-                                    : Icons.circle_outlined,
-                                size: 18,
-                                color: isSelected
-                                    ? AppColors.primary
-                                    : cosmic.textMuted,
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  widget.itemLabel(item),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: cosmic.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _controller,
+                onChanged: (v) => setState(() => _query = v),
+                cursorColor: AppColors.primary,
+                style: const TextStyle(color: Colors.black, fontSize: 14),
+                decoration:
+                    appFieldDecoration(context, hint: 'Search…').copyWith(
+                  suffixIcon: Icon(Icons.search, size: 18, color: cosmic.textMuted),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: filtered.isEmpty
+                    ? Center(
+                        child: Text(
+                          'No matches',
+                          style:
+                              TextStyle(color: cosmic.textMuted, fontSize: 12.5),
                         ),
-                      );
-                    },
-                  ),
+                      )
+                    : ListView.separated(
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, _) =>
+                            Divider(height: 1, color: cosmic.cardStroke),
+                        itemBuilder: (context, i) {
+                          final item = filtered[i];
+                          final isSelected = _selected.contains(item);
+                          return InkWell(
+                            onTap: () => _toggle(item),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    isSelected
+                                        ? Icons.check_circle
+                                        : Icons.circle_outlined,
+                                    size: 18,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : cosmic.textMuted,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      widget.itemLabel(item),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.black,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -758,6 +860,7 @@ class RepeatableSection extends StatelessWidget {
     this.helperText,
     this.keyboardType,
     this.inputFormatters,
+    this.required = false,
   });
 
   final String title;
@@ -769,12 +872,14 @@ class RepeatableSection extends StatelessWidget {
   final String? helperText;
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
+  final bool required;
 
   @override
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return CollapsibleSection(
       title: title,
+      required: required,
       children: [
         for (var i = 0; i < values.length; i++)
           Padding(
@@ -844,11 +949,15 @@ class CollapsibleSection extends StatefulWidget {
     required this.title,
     required this.children,
     this.initiallyOpen = true,
+    this.required = false,
   });
 
   final String title;
   final List<Widget> children;
   final bool initiallyOpen;
+
+  /// Shows a red " *" after [title], matching [FieldLabel]'s required marker.
+  final bool required;
 
   @override
   State<CollapsibleSection> createState() => _CollapsibleSectionState();
@@ -873,12 +982,22 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      widget.title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.primary,
+                    child: RichText(
+                      text: TextSpan(
+                        text: widget.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.primary,
+                        ),
+                        children: widget.required
+                            ? const [
+                                TextSpan(
+                                  text: ' *',
+                                  style: TextStyle(color: Color(0xFFE0567B)),
+                                ),
+                              ]
+                            : null,
                       ),
                     ),
                   ),

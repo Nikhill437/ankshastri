@@ -21,6 +21,13 @@ final List<TextInputFormatter> _mobileNumberOnly = [
   LengthLimitingTextInputFormatter(10),
 ];
 
+/// Latest date the Date Of Birth picker allows — blocks today and the
+/// future, since a birth date can't be either.
+DateTime _yesterday() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+}
+
 /// Generate Reports › Mini Report. The combined form — basic information,
 /// challenges, business names, mobile numbers and cover templates. Pops with
 /// the created/updated report, or `null` if the user backs out. Pass [editId]
@@ -111,6 +118,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                     child: RepeatableSection(
                       key: _fieldKeys['challenges'],
                       title: 'Challenges',
+                      required: true,
                       labelPrefix: 'Challenges',
                       values: vm.challenges,
                       onChanged: vm.setChallenge,
@@ -297,6 +305,7 @@ class _BasicInfoSection extends StatelessWidget {
           hint: 'Select Date Of Birth',
           onChanged: vm.setDateOfBirth,
           errorText: errorFor('dateOfBirth'),
+          lastSelectableDate: _yesterday(),
         ),
         NumerologyGrid(values: vm.numerology),
         const SizedBox(height: 10),

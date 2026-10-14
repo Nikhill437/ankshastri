@@ -111,7 +111,7 @@ class _CapturingRepository implements ReportRepository {
 
 void main() {
   test(
-      'requires name, surname, dob, gender, language, challenge and mobile number',
+      'requires name, surname, dob, gender, language and at least one challenge',
       () async {
     final repo = _CapturingRepository();
     final vm = CasePaperFormViewModel(repository: repo);
@@ -126,13 +126,12 @@ void main() {
     expect(await vm.save(), isFalse); // no language
     vm.setLanguageType(Language.hindi);
     expect(await vm.save(), isFalse); // no challenge
-    vm.setChallenge(0, 'Health');
-    expect(await vm.save(), isFalse); // no mobile number
 
-    vm.setMobileNumber(0, '9876543210');
+    vm.setChallenge(0, 'Health');
     expect(await vm.save(), isTrue);
     expect(repo.created!.fullName, 'Asha Rao');
     expect(repo.created!.challenges, ['Health']);
+    expect(repo.created!.mobileNumbers, isEmpty);
     expect(vm.created!.id, 'cp1');
   });
 

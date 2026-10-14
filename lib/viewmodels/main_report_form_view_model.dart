@@ -221,26 +221,6 @@ class MainReportFormViewModel extends BaseViewModel {
     );
   }
 
-  /// Streams this Main Report's own generated PDF while editing, so the
-  /// user can see its current output. `null`/not editing yet means there's
-  /// nothing saved to preview.
-  Future<Uint8List> fetchOwnReportPdf() {
-    final id = editId;
-    if (id == null) {
-      throw Exception('Save this report first to preview its PDF.');
-    }
-    return repository.fetchReportPdf(
-      GeneratedReport(
-        id: id,
-        kind: ReportKind.main,
-        clientName: '',
-        createdOn: DateTime.now(),
-        status: ReportStatus.ready,
-        pages: 0,
-      ),
-    );
-  }
-
   /// Called when the user taps a "Search Casepaper" result. Links it, then
   /// fetches its full `GET /reports/case-paper/{id}` data — this becomes the
   /// Main Report's actual client identity (first/middle/last name, gender,
@@ -346,10 +326,10 @@ class MainReportFormViewModel extends BaseViewModel {
   }
 
   String? get validationError {
-    // A freshly linked Case Paper sets `linkedCasePaper`; an existing report
-    // being edited never gets that id back from the API (see
-    // MainReport.linkedCasePaper), but does have its carried-over identity
-    // restored by loadForEdit — either counts as "linked".
+    // A freshly linked Case Paper sets `linkedCasePaper`; editing an
+    // existing report sets it straight to `editId` (loadForEdit) since
+    // every report type is a flag on the same underlying record — either
+    // counts as "linked".
     final hasLinkedIdentity = linkedCasePaper != null ||
         (linkedFirstName?.trim().isNotEmpty ?? false) ||
         (linkedSurname?.trim().isNotEmpty ?? false);
@@ -427,7 +407,6 @@ class MainReportFormViewModel extends BaseViewModel {
     try {
       final paper = await repository.fetchMainReportForEdit(editId!);
       caseDate = paper.caseDate;
-      linkedCasePaper = paper.linkedCasePaper;
       linkedCasePaperLabel = paper.clientName == 'Main Report'
           ? null
           : paper.clientName;
@@ -471,6 +450,12 @@ class MainReportFormViewModel extends BaseViewModel {
       otherRemedies = paper.otherRemedies ?? '';
       frontCoverLayout = paper.frontCoverLayout;
       borderLayout = paper.borderLayout;
+      // Every report type (Case Paper, Mini/Mobile/Main Report) is a flag
+      // (`generate_casepaper`/`generate_main_report`/…) on the *same*
+      // underlying record, not a separate one with its own id — so the Main
+      // Report's own `editId` already *is* its linked Case Paper's id. No
+      // search needed to re-link it on edit.
+      linkedCasePaper = editId;
       _loaded = true;
       setSuccess();
     } catch (e) {

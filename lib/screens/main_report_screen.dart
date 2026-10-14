@@ -184,7 +184,6 @@ class _CasePaperSection extends StatelessWidget {
         //   hint: 'Select Date',
         //   onChanged: vm.setCaseDate,
         // ),
-        if (vm.isEditing) _OwnReportPreview(vm: vm),
         AppSearchDropdownField<CasePaperSearchResult>(
           key: fieldKeys['linkedCasePaper'],
           label: 'Search Casepaper',
@@ -249,24 +248,8 @@ class _LinkedCasePaperPreview extends StatelessWidget {
   }
 }
 
-/// Inline PDF preview of this Main Report's own generated PDF, shown while
-/// editing an existing report so the user can see its current output.
-class _OwnReportPreview extends StatelessWidget {
-  const _OwnReportPreview({required this.vm});
-  final MainReportFormViewModel vm;
-
-  @override
-  Widget build(BuildContext context) {
-    return _InlinePdfPreview(
-      previewKey: ValueKey('own-${vm.editId}'),
-      builder: (format) => vm.fetchOwnReportPdf(),
-      errorLabel: 'Could not load this report.',
-    );
-  }
-}
-
-/// Shared bordered, fixed-height PDF preview box used for both the linked
-/// Case Paper preview and the current Main Report's own preview.
+/// Shared bordered, fixed-height PDF preview box used for the linked Case
+/// Paper preview.
 class _InlinePdfPreview extends StatelessWidget {
   const _InlinePdfPreview({
     required this.previewKey,
@@ -474,25 +457,25 @@ class _RemediesSection extends StatelessWidget {
     return CollapsibleSection(
       title: 'Remedies',
       children: [
-        AppSearchMultiSelectField<String>(
+        AppDropdownMultiSelectField<String>(
           label: 'Physical Remedies',
-          hint: 'Search physical remedies…',
+          hint: 'Select physical remedies',
           items: MainReportFormViewModel.physicalRemedies,
           itemLabel: (v) => v,
           selected: vm.physicalRemedy,
           onChanged: vm.setPhysicalRemedy,
         ),
-        AppSearchMultiSelectField<String>(
+        AppDropdownMultiSelectField<String>(
           label: 'Vastu Remedies',
-          hint: 'Search vastu remedies…',
+          hint: 'Select vastu remedies',
           items: MainReportFormViewModel.vastuRemedies,
           itemLabel: (v) => v,
           selected: vm.vastuRemedy,
           onChanged: vm.setVastuRemedy,
         ),
-        AppSearchMultiSelectField<String>(
+        AppDropdownMultiSelectField<String>(
           label: 'Vedic Remedies',
-          hint: 'Search vedic remedies…',
+          hint: 'Select vedic remedies',
           items: MainReportFormViewModel.vedicRemedies,
           itemLabel: (v) => v,
           selected: vm.vedicRemedy,

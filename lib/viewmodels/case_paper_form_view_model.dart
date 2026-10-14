@@ -98,9 +98,6 @@ class CasePaperFormViewModel extends BaseViewModel {
   List<String> get _cleanChallenges =>
       challenges.map((c) => c.trim()).where((c) => c.isNotEmpty).toList();
 
-  List<String> get _cleanMobileNumbers =>
-      mobileNumbers.map((m) => m.trim()).where((m) => m.isNotEmpty).toList();
-
   static final RegExp _lettersOnly = RegExp(r'^[A-Za-z\s]+$');
   static final RegExp _tenDigitMobile = RegExp(r'^\d{10}$');
 
@@ -130,9 +127,6 @@ class CasePaperFormViewModel extends BaseViewModel {
     if (!isEditing && languageType == null) return 'Language is required.';
     if (_cleanChallenges.isEmpty) {
       return 'Add at least one challenge.';
-    }
-    if (_cleanMobileNumbers.isEmpty) {
-      return 'Add at least one mobile number.';
     }
     for (final mobile in mobileNumbers) {
       final trimmed = mobile.trim();
@@ -167,7 +161,6 @@ class CasePaperFormViewModel extends BaseViewModel {
     if (gender == null) return 'gender';
     if (!isEditing && languageType == null) return 'language';
     if (_cleanChallenges.isEmpty) return 'challenges';
-    if (_cleanMobileNumbers.isEmpty) return 'mobileNumbers';
     for (final mobile in mobileNumbers) {
       final trimmed = mobile.trim();
       if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {

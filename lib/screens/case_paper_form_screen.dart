@@ -25,6 +25,13 @@ final List<TextInputFormatter> _mobileNumberOnly = [
 /// Selectable range for the Favourable/Non Favourable Numbers multiselect.
 final List<int> _numberOptions = List.generate(9, (i) => i + 1);
 
+/// Latest date the Date Of Birth picker allows — blocks today and the
+/// future, since a birth date can't be either.
+DateTime _yesterday() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1));
+}
+
 /// Generate Reports › Case Paper. Pops with the created/updated
 /// [GeneratedReport], or `null` if the user backs out. Pass [editId] to edit
 /// an existing report instead of creating a new one. Field set mirrors the
@@ -116,6 +123,7 @@ class _CasePaperFormScreenState extends State<CasePaperFormScreen> {
                     child: RepeatableSection(
                       key: _fieldKeys['challenges'],
                       title: 'Challenges',
+                      required: true,
                       labelPrefix: 'Challenges',
                       values: vm.challenges,
                       onChanged: vm.setChallenge,
@@ -289,6 +297,7 @@ class _BasicInfoSection extends StatelessWidget {
           hint: 'Select Date Of Birth',
           onChanged: vm.setDateOfBirth,
           errorText: errorFor('dateOfBirth'),
+          lastSelectableDate: _yesterday(),
         ),
         NumerologyGrid(values: vm.numerology),
         const SizedBox(height: 16),

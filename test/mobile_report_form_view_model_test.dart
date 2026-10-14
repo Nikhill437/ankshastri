@@ -111,21 +111,19 @@ class _CapturingRepository implements ReportRepository {
 }
 
 void main() {
-  test('requires name, surname and one mobile number', () async {
+  test('requires name, surname and language', () async {
     final repo = _CapturingRepository();
     final vm = MobileReportFormViewModel(repository: repo);
 
     expect(await vm.save(), isFalse);
     vm.setName('Asha');
     vm.setSurname('Rao');
-    expect(await vm.save(), isFalse); // no language/mobile number
-    vm.setLanguageType(Language.hindi);
-    expect(await vm.save(), isFalse); // no mobile number
+    expect(await vm.save(), isFalse); // no language
 
-    vm.setMobileNumber(0, '9800000000');
+    vm.setLanguageType(Language.hindi);
     expect(await vm.save(), isTrue);
     expect(repo.created!.fullName, 'Asha Rao');
-    expect(repo.created!.mobileNumbers, ['9800000000']);
+    expect(repo.created!.mobileNumbers, isEmpty);
     expect(vm.created!.id, 'mr1');
   });
 

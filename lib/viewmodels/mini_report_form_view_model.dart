@@ -129,9 +129,6 @@ class MiniReportFormViewModel extends BaseViewModel {
     if (gender == null) return 'Gender is required.';
     if (!isEditing && languageType == null) return 'Language is required.';
     if (_clean(challenges).isEmpty) return 'Add at least one challenge.';
-    if (_clean(mobileNumbers).isEmpty) {
-      return 'Add at least one mobile number.';
-    }
     for (final mobile in mobileNumbers) {
       final trimmed = mobile.trim();
       if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
@@ -165,7 +162,6 @@ class MiniReportFormViewModel extends BaseViewModel {
     if (gender == null) return 'gender';
     if (!isEditing && languageType == null) return 'language';
     if (_clean(challenges).isEmpty) return 'challenges';
-    if (_clean(mobileNumbers).isEmpty) return 'mobileNumbers';
     for (final mobile in mobileNumbers) {
       final trimmed = mobile.trim();
       if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
