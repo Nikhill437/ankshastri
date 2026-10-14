@@ -52,8 +52,8 @@ void main() {
 
     test('treats empty-string numbers as unset', () {
       final paper = CasePaper.fromApiJson(json);
-      expect(paper.favourableNumbers, isNull);
-      expect(paper.nonFavourableNumbers, isNull);
+      expect(paper.favourableNumbers, isEmpty);
+      expect(paper.nonFavourableNumbers, isEmpty);
     });
   });
 

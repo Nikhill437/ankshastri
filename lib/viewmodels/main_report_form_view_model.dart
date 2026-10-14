@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import '../core/base_view_model.dart';
+import '../data/models/case_paper.dart' show CasePaperSearchResult, Gender;
 import '../data/models/generated_report.dart';
 import '../data/models/main_report.dart';
 import '../data/repositories/report_repository.dart';
@@ -23,25 +26,97 @@ class MainReportFormViewModel extends BaseViewModel {
   static const borderOptions = 6;
 
   // --- Option lists -----------------------------------------------------
-  static const casePapers = ['CP-1024', 'CP-1025', 'CP-1031', 'CP-1042'];
+  /// Every number's (1-9) Physical remedies, flattened into one multiselect
+  /// pool.
   static const physicalRemedies = [
-    'Rudraksha',
-    'Gemstone',
-    'Yantra',
-    'Crystal healing',
-    'Pyramid',
+    'गळ्यात किंवा बोटात माणिक रत्न (ruby) सोन्यामध्ये परिधान करावा',
+    'तांबे धातूवर कोरलेले सूर्य यंत्र धारण करावे',
+    'कपाळावर लाल गंधाचा टिळा नियमित लावावा',
+    'गळ्यात किंवा बोटात मोती चांदीत परिधान करावा',
+    'चांदीत कोरलेले चंद्र यंत्र धारण करावे',
+    'स्फटीक माळ हातात किंवा गळ्यात परिधान करावी',
+    'गळ्यात किंवा बोटामध्ये सोन्यामध्ये पिवळ्या रंगाचे पुष्कराज रत्न परिधान करावा',
+    'सोन्यामध्ये कोरलेले गुरु यंत्र धारण करावा',
+    'तुळशी किंवा रुद्राक्ष माळ परिधान करावी',
+    'गळ्यात किंवा बोटामध्ये गोमेद रत्न सोन्यामध्ये परिधान करावा',
+    'शीश्यावर कोरलेले शहू यंत्र धारण करावे',
+    'पंचमुखी रुद्राक्ष धारण करावे',
+    'गळ्यात किंवा बोटामध्ये हिरवा पाचू रत्न सोन्यामध्ये परीधान करावा',
+    'सोन्यात कोरलेले बुध यंत्र धारण करावे',
+    'स्फटीक माळ हातात किंवा गळ्यात परिधान करावे',
+    'गळ्यात किंवा बोटामध्ये हिरा, झिरकॉन किंवा ओपल रत्न सोन्यामध्ये परीधाण करावे.',
+    'सोन्या कोरलेले शुकयंत्र धारण करावा.',
+    'सोन्याच्या रंगाचा पट्टा असलेले घड्याळ मनगटावरती धारण करावे.',
+    'टायगर आय स्टोन किंवा कॅटस आय बोटामध्ये किंवा हातामध्ये चांदीत परिधान करावा.',
+    'चांदीवर कोरलेले केतू यंत्र धारण करावे.',
+    'सर्वसाधारणपणे  एकाच रंगाचे कपडे परिधान करावे.',
+    'निळा नीलम रत्न किंवा ॲमेथिस्ट पेंडंट चांदीत परीधान करावे.',
+    'चांदीवर कोरलेले शनी यंत्र धारण करावे.',
+    'गळ्यात किंवा बोटात लाल पोवळा रत्न सोन्यामध्ये परिधान  करावे.',
+    'तांब्याच्या धातूवर कोरलेले मंगल यंत्र  धारण करावे.',
+    'स्वतःजवळ लॉपिस लाझुली, ॲमेथिस्ट खडा बाळगावा.',
   ];
+
+  /// Every number's (1-9) Vastu remedies, flattened into one multiselect
+  /// pool.
   static const vastuRemedies = [
-    'Entrance correction',
-    'Mirror placement',
-    'Colour zoning',
-    'Water element shift',
+    'दररोज घरात कापूर निलगिरी तेलाच्या दिव्यांनी जाळावा',
+    'पूर्व दिशेला तांब्याच्या धातूचा सूर्य स्थापित करावा',
+    'पूर्वच्या दिशेला लाल स्वस्तिक लावावा',
+    'नैऋत्य दिशेला दोन पर्वताचा फोटो लावावे',
+    'वायव्य दिशेला सफेद कॉटन कापड लावावे',
+    'घरात ईशान्य दिशेला चांदीचा चंद्र ठेवावा',
+    'ईशान्य दिशेला गौतम बुद्धांचा फोटो किंवा मूर्ती लावावी',
+    'पश्चिम दिशेला ब्रह्मदेवाचा फोटो लावावी',
+    'ईशान्य दिशेस सरस्वती देवीचा फोटो लावावा',
+    'नैऋत्य दिशेस संतुलन करावे',
+    'घरी चंदनाचे झाड लावावे किंवा घरी चंदन ठेवणे',
+    'पश्चिम दिशेस भगवान विष्णूंचा फोटो / मूती ठेवावी',
+    'नैऋत्य दिशेस उंच पर्वताचा फोटो लावण्यात यावा',
+    'आग्नेय दिशेस देवी लक्ष्मीचा फोटो / मूर्ति/प्रतिमा  ठेवावी.',
+    'घरामध्ये अगरबत्ती / सुगंधी वस्तूंचा वापर दररोज करावा.',
+    'निळ्या रंगाच्या काचेच्या बाटलीमध्ये मनी प्लँट लावावा.',
+    'ईशान्य दिशेस भगवान गौतम बुद्धांची मूर्ती ठेवावी.',
+    'घराच्या प्रवेश द्वारावर दररोज स्वस्तिक काढावे.',
+    'घराला नाव दयावे.',
+    'घराच्या पश्चिमेस पवित्र जल ठेवण्यात हवावे.',
+    'पश्चिमेला नाण्यांनी भरलेला पितळी डबा ठेवावा.',
+    'तुमच्या घराचे नाव ५ अंकावरती आणावे.',
+    'आग्नेय दिशेस लाल बल्ब लावावा.',
+    'दक्षिणेकडे पंचमुखी हनुमानाचा फोटो स्थापित करावा.',
+    'तुमच्या घराचे नाव ५ अंकावरती आणावे.',
   ];
+
+  /// Every number's (1-9) Vedic remedies, flattened into one multiselect
+  /// pool.
   static const vedicRemedies = [
-    'Mantra japa',
-    'Graha shanti',
-    'Daan',
-    'Vrat',
+    'नियमितपणे शंकराचे पूजन करावे',
+    'सूर्य उगवल्यानंतर २ तासाच्या अगोदर सूर्याला अर्ग द्यावा',
+    'रविवारचा उपवास धरावा',
+    'शिवलिंगावर दूध मिश्रीत पाणी वापरून अभिषेक करावा',
+    'रात्रीच्या वेळी चंद्रास दूध अर्पण करावे',
+    'नियमित प्राणायाम करावे',
+    'दररोज ब्रह्म गायत्री मंत्र पठण  करावे',
+    'दररोज मंदिरात दर्शनास जावे',
+    'दररोज भगवा गंध कपाळास लावावा',
+    'दररोज गायत्री मंत्र पठन करावे',
+    'दुधात बुडवून कुत्रा आणि कावळा यांना चपाती द्यावी',
+    'मद्यपान आणि मांसाहार करू नये',
+    'विष्णू सहस्रनामाचे पठण दररोज नियमितपणे करावे',
+    'हिरवे मूग रात्रभर पाण्यात भिजवून पक्षांना खाण्यास द्यावे',
+    'त्रिवेणी वृक्षाची लागवड परिसरात कारवी (वड, पिंपळ आणि कडू लिंब)',
+    'दररोज लक्ष्मी श्रीसूक्त स्तोत्र पठण करावे.',
+    'गाय - वासरांना चारा घालणे / स्रीयांचा सन्मान करावा',
+    'शुक्रवारी उपवास धरावा.',
+    'दररोज भगवान गणेशाची उपासना करावी.',
+    'दररोज किमान ३ कुत्र्यांना अन्न दान करावे.',
+    'गुरुवारी उपवास करावा तसेच प्राणायाम करावा.',
+    'भगवान हनुमानाची आराधना करावी.',
+    'गोमातांना दैनंदिन चार द्यावा.',
+    'शनीवारी उपवास धरावा आणि दिवसाच्या सुरवातीला कोणत्याही गोष्टीस नाही म्हणू नये.',
+    'भगवान शिवाची आराधना करावी.',
+    'मंदिरामध्ये मंगळवारी लाल मसूर दान करावे.',
+    'मंगळवारी उपवास धरावा.',
   ];
   static const colors = [
     'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Indigo', 'Violet',
@@ -55,7 +130,22 @@ class MainReportFormViewModel extends BaseViewModel {
   // --- Case Paper ------------------------------------------------------
   DateTime caseDate = DateTime.now();
   String? linkedCasePaper;
+  String? linkedCasePaperLabel;
   Language? languageType;
+
+  // --- Linked Case Paper passthrough ------------------------------------
+  // No dedicated UI for these — they're carried straight from whichever
+  // Case Paper is linked via "Search Casepaper", and sent to the API as-is.
+  String? linkedFirstName;
+  String? linkedMiddleName;
+  String? linkedSurname;
+  Gender? linkedGender;
+  DateTime? linkedDateOfBirth;
+  String? linkedNickname1;
+  String? linkedNickname2;
+  List<String> linkedChallenges = [];
+  List<String> linkedBusinessNames = [];
+  List<String> linkedMobileNumbers = [];
 
   // --- Name Syn Options ----------------------------------------------
   final List<NameSynOption> nameSynOptions = [const NameSynOption()];
@@ -64,25 +154,25 @@ class MainReportFormViewModel extends BaseViewModel {
   final List<String> businessNameSyncs = [''];
 
   // --- Remedies ------------------------------------------------------
-  String? physicalRemedy;
-  String? vastuRemedy;
-  String? vedicRemedy;
+  List<String> physicalRemedy = [];
+  List<String> vastuRemedy = [];
+  List<String> vedicRemedy = [];
 
   // --- Numbers ------------------------------------------------------
-  String favourableNumbers = '';
-  String nonFavourableNumbers = '';
+  List<int> favourableNumbers = [];
+  List<int> nonFavourableNumbers = [];
 
   // --- Dates ------------------------------------------------------
-  String? favourableDates;
-  String? nonFavourableDates;
+  List<String> favourableDates = [];
+  List<String> nonFavourableDates = [];
 
   // --- Colors ------------------------------------------------------
-  String? favourableColors;
-  String? nonFavourableColors;
+  List<String> favourableColors = [];
+  List<String> nonFavourableColors = [];
 
   // --- Alphabets --------------------------------------------------
-  String? favourableAlphabets;
-  String? nonFavourableAlphabets;
+  List<String> favourableAlphabets = [];
+  List<String> nonFavourableAlphabets = [];
 
   // --- Suggestions ----------------------------------------------
   String emailSuggestions = '';
@@ -99,10 +189,91 @@ class MainReportFormViewModel extends BaseViewModel {
   GeneratedReport? _created;
   GeneratedReport? get created => _created;
 
+  bool _loadingLinkedCasePaper = false;
+  /// `true` while the selected search result's full Case Paper is being
+  /// fetched to prefill this form.
+  bool get isLoadingLinkedCasePaper => _loadingLinkedCasePaper;
+
   // --- Mutations -----------------------------------------------------
   void setCaseDate(DateTime v) => _set(() => caseDate = v);
-  void setLinkedCasePaper(String? v) => _set(() => linkedCasePaper = v);
   void setLanguageType(Language? v) => _set(() => languageType = v);
+
+  /// Looks up existing Case Papers by name for the "Search Casepaper" field.
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) =>
+      repository.searchCasePapers(text);
+
+  /// Streams the linked Case Paper's generated PDF, for the inline preview
+  /// shown once one is selected.
+  Future<Uint8List> fetchLinkedCasePaperPdf() {
+    final id = linkedCasePaper;
+    if (id == null) {
+      throw Exception('No case paper linked yet.');
+    }
+    return repository.fetchReportPdf(
+      GeneratedReport(
+        id: id,
+        kind: ReportKind.casePaper,
+        clientName: linkedCasePaperLabel ?? '',
+        createdOn: DateTime.now(),
+        status: ReportStatus.ready,
+        pages: 0,
+      ),
+    );
+  }
+
+  /// Streams this Main Report's own generated PDF while editing, so the
+  /// user can see its current output. `null`/not editing yet means there's
+  /// nothing saved to preview.
+  Future<Uint8List> fetchOwnReportPdf() {
+    final id = editId;
+    if (id == null) {
+      throw Exception('Save this report first to preview its PDF.');
+    }
+    return repository.fetchReportPdf(
+      GeneratedReport(
+        id: id,
+        kind: ReportKind.main,
+        clientName: '',
+        createdOn: DateTime.now(),
+        status: ReportStatus.ready,
+        pages: 0,
+      ),
+    );
+  }
+
+  /// Called when the user taps a "Search Casepaper" result. Links it, then
+  /// fetches its full `GET /reports/case-paper/{id}` data — this becomes the
+  /// Main Report's actual client identity (first/middle/last name, gender,
+  /// DOB, nicknames, challenges, business names, mobile numbers), carried
+  /// through to the create/update payload as-is. Name Syn Options are a
+  /// separate, independent field the user fills in themselves.
+  Future<void> setLinkedCasePaper(CasePaperSearchResult result) async {
+    linkedCasePaper = result.caseId;
+    linkedCasePaperLabel = result.displayName;
+    _loadingLinkedCasePaper = true;
+    notifyListeners();
+    try {
+      final paper = await repository.fetchCasePaperForEdit(result.caseId);
+      linkedFirstName = paper.name;
+      linkedMiddleName = paper.middleName;
+      linkedSurname = paper.surname;
+      linkedGender = paper.gender;
+      linkedDateOfBirth = paper.dateOfBirth;
+      linkedNickname1 = paper.nickname1;
+      linkedNickname2 = paper.nickname2;
+      linkedChallenges = paper.challenges;
+      linkedBusinessNames = paper.businessNames;
+      linkedMobileNumbers = paper.mobileNumbers;
+      languageType = paper.languageType;
+      favourableNumbers = paper.favourableNumbers;
+      nonFavourableNumbers = paper.nonFavourableNumbers;
+      _loadingLinkedCasePaper = false;
+      notifyListeners();
+    } catch (e) {
+      _loadingLinkedCasePaper = false;
+      setError(e);
+    }
+  }
 
   void setNameSyn(int i,
           {String? firstName, String? middleName, String? surname}) =>
@@ -127,20 +298,23 @@ class MainReportFormViewModel extends BaseViewModel {
         if (businessNameSyncs.isEmpty) businessNameSyncs.add('');
       });
 
-  void setPhysicalRemedy(String? v) => _set(() => physicalRemedy = v);
-  void setVastuRemedy(String? v) => _set(() => vastuRemedy = v);
-  void setVedicRemedy(String? v) => _set(() => vedicRemedy = v);
+  void setPhysicalRemedy(List<String> v) => _set(() => physicalRemedy = v);
+  void setVastuRemedy(List<String> v) => _set(() => vastuRemedy = v);
+  void setVedicRemedy(List<String> v) => _set(() => vedicRemedy = v);
 
-  void setFavourableNumbers(String v) => _touch(() => favourableNumbers = v);
-  void setNonFavourableNumbers(String v) =>
-      _touch(() => nonFavourableNumbers = v);
+  void setFavourableNumbers(List<int> v) => _set(() => favourableNumbers = v);
+  void setNonFavourableNumbers(List<int> v) =>
+      _set(() => nonFavourableNumbers = v);
 
-  void setFavourableDates(String? v) => _set(() => favourableDates = v);
-  void setNonFavourableDates(String? v) => _set(() => nonFavourableDates = v);
-  void setFavourableColors(String? v) => _set(() => favourableColors = v);
-  void setNonFavourableColors(String? v) => _set(() => nonFavourableColors = v);
-  void setFavourableAlphabets(String? v) => _set(() => favourableAlphabets = v);
-  void setNonFavourableAlphabets(String? v) =>
+  void setFavourableDates(List<String> v) => _set(() => favourableDates = v);
+  void setNonFavourableDates(List<String> v) =>
+      _set(() => nonFavourableDates = v);
+  void setFavourableColors(List<String> v) => _set(() => favourableColors = v);
+  void setNonFavourableColors(List<String> v) =>
+      _set(() => nonFavourableColors = v);
+  void setFavourableAlphabets(List<String> v) =>
+      _set(() => favourableAlphabets = v);
+  void setNonFavourableAlphabets(List<String> v) =>
       _set(() => nonFavourableAlphabets = v);
 
   void setEmailSuggestions(String v) => _touch(() => emailSuggestions = v);
@@ -172,16 +346,29 @@ class MainReportFormViewModel extends BaseViewModel {
   }
 
   String? get validationError {
-    final first = nameSynOptions.firstWhere(
-      (o) => !o.isBlank,
-      orElse: () => const NameSynOption(),
-    );
-    if (first.firstName.trim().isEmpty) {
-      return 'Name Syn Option 1 needs a first name.';
+    // A freshly linked Case Paper sets `linkedCasePaper`; an existing report
+    // being edited never gets that id back from the API (see
+    // MainReport.linkedCasePaper), but does have its carried-over identity
+    // restored by loadForEdit — either counts as "linked".
+    final hasLinkedIdentity = linkedCasePaper != null ||
+        (linkedFirstName?.trim().isNotEmpty ?? false) ||
+        (linkedSurname?.trim().isNotEmpty ?? false);
+    if (!hasLinkedIdentity) {
+      return 'Search and link a Case Paper first.';
     }
-    if (first.surname.trim().isEmpty) {
-      return 'Name Syn Option 1 needs a surname.';
-    }
+    if (!isEditing && languageType == null) return 'Language is required.';
+    return null;
+  }
+
+  /// Which field [validationError] is currently about — mirrors its checks
+  /// in the same order, so the screen can show the message under that field
+  /// and scroll to it, instead of in a banner above the Save button.
+  String? get erroredField {
+    final hasLinkedIdentity = linkedCasePaper != null ||
+        (linkedFirstName?.trim().isNotEmpty ?? false) ||
+        (linkedSurname?.trim().isNotEmpty ?? false);
+    if (!hasLinkedIdentity) return 'linkedCasePaper';
+    if (!isEditing && languageType == null) return 'language';
     return null;
   }
 
@@ -193,13 +380,23 @@ class MainReportFormViewModel extends BaseViewModel {
       caseDate: caseDate,
       linkedCasePaper: linkedCasePaper,
       languageType: languageType,
+      clientFirstName: linkedFirstName,
+      clientMiddleName: linkedMiddleName,
+      clientSurname: linkedSurname,
+      gender: linkedGender,
+      dateOfBirth: linkedDateOfBirth,
+      nickname1: linkedNickname1,
+      nickname2: linkedNickname2,
+      challenges: linkedChallenges,
+      businessNames: linkedBusinessNames,
+      mobileNumbers: linkedMobileNumbers,
       nameSynOptions: nameSynOptions.where((o) => !o.isBlank).toList(),
       businessNameSyncs: cleanList(businessNameSyncs),
       physicalRemedy: physicalRemedy,
       vastuRemedy: vastuRemedy,
       vedicRemedy: vedicRemedy,
-      favourableNumbers: clean(favourableNumbers),
-      nonFavourableNumbers: clean(nonFavourableNumbers),
+      favourableNumbers: favourableNumbers,
+      nonFavourableNumbers: nonFavourableNumbers,
       favourableDates: favourableDates,
       nonFavourableDates: nonFavourableDates,
       favourableColors: favourableColors,
@@ -231,7 +428,20 @@ class MainReportFormViewModel extends BaseViewModel {
       final paper = await repository.fetchMainReportForEdit(editId!);
       caseDate = paper.caseDate;
       linkedCasePaper = paper.linkedCasePaper;
+      linkedCasePaperLabel = paper.clientName == 'Main Report'
+          ? null
+          : paper.clientName;
       languageType = paper.languageType;
+      linkedFirstName = paper.clientFirstName;
+      linkedMiddleName = paper.clientMiddleName;
+      linkedSurname = paper.clientSurname;
+      linkedGender = paper.gender;
+      linkedDateOfBirth = paper.dateOfBirth;
+      linkedNickname1 = paper.nickname1;
+      linkedNickname2 = paper.nickname2;
+      linkedChallenges = paper.challenges;
+      linkedBusinessNames = paper.businessNames;
+      linkedMobileNumbers = paper.mobileNumbers;
       nameSynOptions
         ..clear()
         ..addAll(paper.nameSynOptions.isEmpty
@@ -245,8 +455,8 @@ class MainReportFormViewModel extends BaseViewModel {
       physicalRemedy = paper.physicalRemedy;
       vastuRemedy = paper.vastuRemedy;
       vedicRemedy = paper.vedicRemedy;
-      favourableNumbers = paper.favourableNumbers ?? '';
-      nonFavourableNumbers = paper.nonFavourableNumbers ?? '';
+      favourableNumbers = paper.favourableNumbers;
+      nonFavourableNumbers = paper.nonFavourableNumbers;
       favourableDates = paper.favourableDates;
       nonFavourableDates = paper.nonFavourableDates;
       favourableColors = paper.favourableColors;

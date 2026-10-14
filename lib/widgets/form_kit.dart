@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -9,15 +11,22 @@ import 'glass_card.dart';
 /// Case Paper, …). Every field renders a label above a boxed input in the
 /// premium purple style and adapts to the ambient [CosmicTheme].
 
-InputDecoration appFieldDecoration(BuildContext context, {String? hint}) {
+InputDecoration appFieldDecoration(
+  BuildContext context, {
+  String? hint,
+  String? errorText,
+}) {
   final cosmic = CosmicTheme.of(context);
   return InputDecoration(
     isDense: true,
     filled: true,
     hintText: hint,
+    errorText: errorText,
+    errorMaxLines: 3,
     fillColor: Colors.white.withValues(alpha: cosmic.isLight ? 0.55 : 0.06),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
     hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 13),
+    errorStyle: const TextStyle(color: Color(0xFFE0567B), fontSize: 11.5),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: cosmic.cardStroke),
@@ -25,6 +34,14 @@ InputDecoration appFieldDecoration(BuildContext context, {String? hint}) {
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: AppColors.primary.withValues(alpha: 0.7)),
+    ),
+    errorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Color(0xFFE0567B)),
+    ),
+    focusedErrorBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: const BorderSide(color: Color(0xFFE0567B), width: 1.4),
     ),
   );
 }
@@ -71,6 +88,7 @@ class AppTextField extends StatelessWidget {
     this.maxLines = 1,
     this.hint,
     this.inputFormatters,
+    this.errorText,
   });
 
   final String label;
@@ -81,6 +99,7 @@ class AppTextField extends StatelessWidget {
   final int maxLines;
   final String? hint;
   final List<TextInputFormatter>? inputFormatters;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -98,7 +117,7 @@ class AppTextField extends StatelessWidget {
             inputFormatters: inputFormatters,
             cursorColor: AppColors.primary,
             style: TextStyle(color: Colors.black, fontSize: 14),
-            decoration: appFieldDecoration(context, hint: hint),
+            decoration: appFieldDecoration(context, hint: hint, errorText: errorText),
           ),
         ],
       ),
@@ -114,6 +133,7 @@ class AppDateField extends StatelessWidget {
     required this.onChanged,
     this.required = false,
     this.hint = 'Select date',
+    this.errorText,
   });
 
   final String label;
@@ -121,6 +141,7 @@ class AppDateField extends StatelessWidget {
   final ValueChanged<DateTime> onChanged;
   final bool required;
   final String hint;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +178,7 @@ class AppDateField extends StatelessWidget {
               if (picked != null) onChanged(picked);
             },
             child: InputDecorator(
-              decoration: appFieldDecoration(context),
+              decoration: appFieldDecoration(context, errorText: errorText),
               child: Row(
                 children: [
                   Expanded(
@@ -196,6 +217,7 @@ class AppDropdownField<T> extends StatelessWidget {
     required this.itemLabel,
     required this.onChanged,
     this.required = false,
+    this.errorText,
   });
 
   final String label;
@@ -205,6 +227,7 @@ class AppDropdownField<T> extends StatelessWidget {
   final String Function(T) itemLabel;
   final ValueChanged<T?> onChanged;
   final bool required;
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -218,7 +241,7 @@ class AppDropdownField<T> extends StatelessWidget {
           DropdownButtonFormField<T>(
             initialValue: value,
             isExpanded: true,
-            decoration: appFieldDecoration(context),
+            decoration: appFieldDecoration(context, errorText: errorText),
             hint: Text(
               hint,
               style: TextStyle(color: cosmic.textMuted, fontSize: 14),
@@ -235,6 +258,415 @@ class AppDropdownField<T> extends StatelessWidget {
             onChanged: onChanged,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A text field that debounces input into [onSearch] and shows the matching
+/// results in a list below it — tap one to fire [onSelected]. Used for
+/// Main Report's "Search Casepaper" field, which looks up existing Case
+/// Papers by name as the user types.
+class AppSearchDropdownField<T> extends StatefulWidget {
+  const AppSearchDropdownField({
+    super.key,
+    required this.label,
+    required this.hint,
+    required this.itemLabel,
+    required this.onSearch,
+    required this.onSelected,
+    this.selectedLabel,
+    this.required = false,
+    this.errorText,
+  });
+
+  final String label;
+  final String hint;
+  final String Function(T) itemLabel;
+  final Future<List<T>> Function(String query) onSearch;
+  final ValueChanged<T> onSelected;
+  final String? selectedLabel;
+  final bool required;
+  final String? errorText;
+
+  @override
+  State<AppSearchDropdownField<T>> createState() =>
+      _AppSearchDropdownFieldState<T>();
+}
+
+class _AppSearchDropdownFieldState<T>
+    extends State<AppSearchDropdownField<T>> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.selectedLabel ?? '');
+  final FocusNode _focusNode = FocusNode();
+  Timer? _debounce;
+  List<T> _results = [];
+  bool _loading = false;
+
+  @override
+  void didUpdateWidget(covariant AppSearchDropdownField<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.selectedLabel != oldWidget.selectedLabel &&
+        !_focusNode.hasFocus) {
+      _controller.text = widget.selectedLabel ?? '';
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _controller.dispose();
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _onChanged(String text) {
+    _debounce?.cancel();
+    final query = text.trim();
+    if (query.isEmpty) {
+      setState(() => _results = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 400), () async {
+      setState(() => _loading = true);
+      final results = await widget.onSearch(query);
+      if (!mounted) return;
+      setState(() {
+        _results = results;
+        _loading = false;
+      });
+    });
+  }
+
+  void _select(T item) {
+    widget.onSelected(item);
+    _controller.text = widget.itemLabel(item);
+    setState(() => _results = []);
+    _focusNode.unfocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(widget.label, required: widget.required),
+          TextFormField(
+            controller: _controller,
+            focusNode: _focusNode,
+            onChanged: _onChanged,
+            cursorColor: AppColors.primary,
+            style: const TextStyle(color: Colors.black, fontSize: 14),
+            decoration: appFieldDecoration(
+              context,
+              hint: widget.hint,
+              errorText: widget.errorText,
+            ).copyWith(
+              suffixIcon: _loading
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : Icon(Icons.search, size: 18, color: cosmic.textMuted),
+            ),
+          ),
+          if (_results.isNotEmpty)
+            Container(
+              margin: const EdgeInsets.only(top: 6),
+              constraints: const BoxConstraints(maxHeight: 220),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color:
+                    cosmic.isLight ? const Color(0xFFF3EAFB) : AppColors.cardTop,
+                border: Border.all(color: cosmic.cardStroke),
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                itemCount: _results.length,
+                separatorBuilder: (_, _) =>
+                    Divider(height: 1, color: cosmic.cardStroke),
+                itemBuilder: (context, i) {
+                  final item = _results[i];
+                  return ListTile(
+                    dense: true,
+                    title: Text(
+                      widget.itemLabel(item),
+                      style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5),
+                    ),
+                    onTap: () => _select(item),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A multiselect with a search box filtering a (usually long) option list —
+/// unlike [AppMultiSelectField]'s chip grid, which gets unwieldy past a
+/// handful of items. Used for the Remedies fields, whose option lists run
+/// 26+ long Marathi sentences. Filtering is local/synchronous (the option
+/// list is already in memory), and selected items stay visible as chips
+/// above the search box so they're easy to review or remove without
+/// re-searching for them.
+class AppSearchMultiSelectField<T> extends StatefulWidget {
+  const AppSearchMultiSelectField({
+    super.key,
+    required this.label,
+    required this.items,
+    required this.itemLabel,
+    required this.selected,
+    required this.onChanged,
+    this.hint = 'Search…',
+    this.required = false,
+  });
+
+  final String label;
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final List<T> selected;
+  final ValueChanged<List<T>> onChanged;
+  final String hint;
+  final bool required;
+
+  @override
+  State<AppSearchMultiSelectField<T>> createState() =>
+      _AppSearchMultiSelectFieldState<T>();
+}
+
+class _AppSearchMultiSelectFieldState<T>
+    extends State<AppSearchMultiSelectField<T>> {
+  final TextEditingController _controller = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _toggle(T item) {
+    final next = List<T>.of(widget.selected);
+    if (!next.remove(item)) next.add(item);
+    widget.onChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    final query = _query.trim().toLowerCase();
+    final filtered = query.isEmpty
+        ? widget.items
+        : widget.items
+            .where((i) => widget.itemLabel(i).toLowerCase().contains(query))
+            .toList();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(widget.label, required: widget.required),
+          if (widget.selected.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final item in widget.selected)
+                    _MultiSelectChip(
+                      label: widget.itemLabel(item),
+                      selected: true,
+                      onTap: () => _toggle(item),
+                    ),
+                ],
+              ),
+            ),
+          TextFormField(
+            controller: _controller,
+            onChanged: (v) => setState(() => _query = v),
+            cursorColor: AppColors.primary,
+            style: const TextStyle(color: Colors.black, fontSize: 14),
+            decoration: appFieldDecoration(context, hint: widget.hint).copyWith(
+              suffixIcon: Icon(Icons.search, size: 18, color: cosmic.textMuted),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(top: 6),
+            constraints: const BoxConstraints(maxHeight: 240),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color:
+                  cosmic.isLight ? const Color(0xFFF3EAFB) : AppColors.cardTop,
+              border: Border.all(color: cosmic.cardStroke),
+            ),
+            child: filtered.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(
+                      'No matches',
+                      style: TextStyle(color: cosmic.textMuted, fontSize: 12.5),
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    itemCount: filtered.length,
+                    separatorBuilder: (_, _) =>
+                        Divider(height: 1, color: cosmic.cardStroke),
+                    itemBuilder: (context, i) {
+                      final item = filtered[i];
+                      final isSelected = widget.selected.contains(item);
+                      return InkWell(
+                        onTap: () => _toggle(item),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                isSelected
+                                    ? Icons.check_circle
+                                    : Icons.circle_outlined,
+                                size: 18,
+                                color: isSelected
+                                    ? AppColors.primary
+                                    : cosmic.textMuted,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  widget.itemLabel(item),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: cosmic.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A chip-based multiselect field — tap a chip to toggle it in/out of
+/// [selected]. Used for Favourable/Non-Favourable Numbers, Dates, Colors and
+/// Alphabets, which (unlike Gender/Language) can hold more than one value.
+class AppMultiSelectField<T> extends StatelessWidget {
+  const AppMultiSelectField({
+    super.key,
+    required this.label,
+    required this.items,
+    required this.itemLabel,
+    required this.selected,
+    required this.onChanged,
+    this.required = false,
+  });
+
+  final String label;
+  final List<T> items;
+  final String Function(T) itemLabel;
+  final List<T> selected;
+  final ValueChanged<List<T>> onChanged;
+  final bool required;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FieldLabel(label, required: required),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: Colors.white.withValues(alpha: cosmic.isLight ? 0.55 : 0.06),
+              border: Border.all(color: cosmic.cardStroke),
+            ),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final item in items)
+                  _MultiSelectChip(
+                    label: itemLabel(item),
+                    selected: selected.contains(item),
+                    onTap: () {
+                      final next = List<T>.of(selected);
+                      if (!next.remove(item)) next.add(item);
+                      onChanged(next);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MultiSelectChip extends StatelessWidget {
+  const _MultiSelectChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: selected ? AppColors.primaryGradient : null,
+          color: selected
+              ? null
+              : Colors.white.withValues(alpha: cosmic.isLight ? 0.5 : 0.05),
+          border: Border.all(
+            color: selected ? Colors.transparent : cosmic.cardStroke,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: selected ? Colors.white : cosmic.textMuted,
+          ),
+        ),
       ),
     );
   }

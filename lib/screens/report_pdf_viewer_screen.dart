@@ -13,19 +13,32 @@ class ReportPdfViewerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        leadingWidth: 78,
-        leading: TextButton(
+        backgroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
           onPressed: () => Navigator.of(context).maybePop(),
-          child: const Text('Close', style: TextStyle(color: Colors.black)),
         ),
-        title: Text(
-          report.title,
-          style: const TextStyle(color: Colors.black, fontWeight: FontWeight.w700),
+        title: ShaderMask(
+              shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
+          child: Text(
+            report.title,
+            style: const TextStyle(
+                fontWeight: FontWeight.w700, color: Colors.white),
+          ),
         ),
       ),
       body: PdfPreview(
+        pdfPreviewPageDecoration: BoxDecoration(color: Colors.white),
+        actionBarTheme: const PdfActionBarTheme(
+          backgroundColor: Colors.white,
+          iconColor: Colors.black87,
+        ),
         build: (format) => Locator.reportRepository.fetchReportPdf(report),
+        allowPrinting: false,
+        allowSharing: false,
         canChangeOrientation: false,
         canChangePageFormat: false,
         canDebug: false,

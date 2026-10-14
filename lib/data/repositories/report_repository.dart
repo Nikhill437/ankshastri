@@ -59,6 +59,10 @@ abstract class ReportRepository {
 
   /// Saves edits to an existing Main Report.
   Future<GeneratedReport> updateMainReport(String id, MainReport report);
+
+  /// Searches existing Case Papers by name, for Main Report's "Search
+  /// Casepaper" linking field.
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text);
 }
 
 /// Fake report store with an artificial delay. `generate` prepends a new report.
@@ -274,6 +278,10 @@ class InMemoryReportRepository implements ReportRepository {
   @override
   Future<GeneratedReport> updateMainReport(String id, MainReport report) =>
       throw Exception('Editing needs a network connection.');
+
+  @override
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) =>
+      throw Exception('Case paper search needs a network connection.');
 }
 
 /// Talks to `/reports/list`, `/reports/case-paper`, `/reports/mini-paper`,
@@ -340,8 +348,8 @@ class ApiReportRepository implements ReportRepository {
       'mobile_no': paper.mobileNumbers.join(', '),
       'challenges': paper.challenges.join(', '),
       'business_name': paper.businessNames.join(', '),
-      'favourable_number': paper.favourableNumbers ?? '',
-      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
+      'favourable_number': paper.favourableNumbers.join(', '),
+      'non_favourable_numbers': paper.nonFavourableNumbers.join(', '),
     };
     final caseId = await _submitPaper(
       ApiConfig.createCasePaper,
@@ -422,48 +430,16 @@ class ApiReportRepository implements ReportRepository {
 
   @override
   Future<GeneratedReport> createMainReport(MainReport paper) async {
-    final primary =
-        paper.nameSynOptions.isNotEmpty
-            ? paper.nameSynOptions.first
-            : const NameSynOption();
-    final nameSynOpt = paper.nameSynOptions
-        .map((o) => o.displayName)
-        .where((d) => d.isNotEmpty)
-        .join('; ');
-    final remedies = [
-      if (paper.physicalRemedy != null) 'Physical: ${paper.physicalRemedy}',
-      if (paper.vastuRemedy != null) 'Vastu: ${paper.vastuRemedy}',
-      if (paper.vedicRemedy != null) 'Vedic: ${paper.vedicRemedy}',
-    ].join(', ');
-
     final fields = {
-      'record_type': 'main_report',
-      'report_date': _formatDate(paper.caseDate),
-      'first_name': primary.firstName,
-      'middle_name': primary.middleName,
-      'last_name': primary.surname,
-      'report_language': paper.languageType?.apiValue ?? '',
-      'name_syn_opt': nameSynOpt,
-      'b_name_syn_opt': paper.businessNameSyncs.join(', '),
-      'remedies': remedies,
-      'favourable_number': paper.favourableNumbers ?? '',
-      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
-      'favourable_dates': paper.favourableDates ?? '',
-      'non_favourable_dates': paper.nonFavourableDates ?? '',
-      'color': paper.favourableColors ?? '',
-      'non_favourable_color': paper.nonFavourableColors ?? '',
-      'favourable_alphabets': paper.favourableAlphabets ?? '',
-      'non_favourable_alphabets': paper.nonFavourableAlphabets ?? '',
-      'suggested_e_mail': paper.emailSuggestions ?? '',
-      'suggested_combinations_for_mobile_number':
-          paper.mobileNumberSuggestions ?? '',
-      'suggested_total_for_mobile_number':
-          paper.suggestedTotalForMobile ?? '',
-      'suggested_house_number': paper.suggestedHouseNumbers ?? '',
-      'suggested_account_number': paper.suggestedAccountNumber ?? '',
-      'other_suggested_remedies': paper.otherRemedies ?? '',
-      'report_layout': '${paper.frontCoverLayout}',
-      'report_layout_border': '${paper.borderLayout}',
+      ..._mainReportFields(paper),
+      'favourable_number': paper.favourableNumbers.join(', '),
+      'non_favourable_numbers': paper.nonFavourableNumbers.join(', '),
+      'favourable_dates': paper.favourableDates.join(', '),
+      'non_favourable_dates': paper.nonFavourableDates.join(', '),
+      'color': paper.favourableColors.join(', '),
+      'non_favourable_color': paper.nonFavourableColors.join(', '),
+      'favourable_alphabets': paper.favourableAlphabets.join(', '),
+      'non_favourable_alphabets': paper.nonFavourableAlphabets.join(', '),
     };
     final caseId = await _submitPaper(
       ApiConfig.createMainReport,
@@ -482,14 +458,69 @@ class ApiReportRepository implements ReportRepository {
     );
   }
 
+  /// Fields shared by Main Report's create and update payloads — confirmed
+  /// identical in shape for both from a real create request: dates as
+  /// `dd-MM-yyyy`, `report_layout`/`report_layout_border` as `cover_N`/
+  /// `border_N`, `mobile_no`/`challenges`/`business_name` as real JSON
+  /// arrays (carried straight from whichever Case Paper is linked — the
+  /// Main Report form has no UI for them), `name_syn_opt`/`b_name_syn_opt`
+  /// as JSON arrays of objects, and `remedies` as a `{physical, vastu,
+  /// vedic}` object. The Favourable/Non-Favourable fields are deliberately
+  /// NOT here — create sends them as joined strings, update as real arrays,
+  /// same as every other report type.
+  Map<String, dynamic> _mainReportFields(MainReport paper) {
+    return {
+      'record_type': 'main_report',
+      'report_date': formatApiDate(paper.caseDate),
+      'first_name': paper.clientFirstName ?? '',
+      'middle_name': paper.clientMiddleName ?? '',
+      'last_name': paper.clientSurname ?? '',
+      'gender': paper.gender?.label ?? '',
+      'birth_date':
+          paper.dateOfBirth != null ? formatApiDate(paper.dateOfBirth!) : '',
+      'nick_name': paper.nickname1 ?? '',
+      'opt_nick_name': paper.nickname2 ?? '',
+      'mobile_no': paper.mobileNumbers,
+      'challenges': paper.challenges,
+      'business_name': paper.businessNames,
+      'report_language': paper.languageType?.apiValue ?? '',
+      'name_syn_opt': paper.nameSynOptions
+          .where((o) => !o.isBlank)
+          .map((o) => {
+                'firstName': o.firstName,
+                'middleName': o.middleName,
+                'lastName': o.surname,
+              })
+          .toList(),
+      'b_name_syn_opt':
+          paper.businessNameSyncs.map((n) => {'name': n}).toList(),
+      'remedies': {
+        'physical': paper.physicalRemedy.join(', '),
+        'vastu': paper.vastuRemedy.join(', '),
+        'vedic': paper.vedicRemedy.join(', '),
+      },
+      'suggested_e_mail': paper.emailSuggestions ?? '',
+      'suggested_combinations_for_mobile_number':
+          paper.mobileNumberSuggestions ?? '',
+      'suggested_total_for_mobile_number':
+          paper.suggestedTotalForMobile ?? '',
+      'suggested_house_number': paper.suggestedHouseNumbers ?? '',
+      'suggested_account_number': paper.suggestedAccountNumber ?? '',
+      'other_suggested_remedies': paper.otherRemedies ?? '',
+      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
+      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
+    };
+  }
+
   /// Shared by the `/reports/case-paper`, `/reports/mini-paper`,
   /// `/reports/mobile-paper` and `/reports/main-paper` endpoints — they all
-  /// take the same payload shape and return `{success, message, data:
-  /// {case_id}}`. Returns the new `case_id` as a string, or throws with a
-  /// user-facing message.
+  /// return `{success, message, data: {case_id}}`. Main Report's payload has
+  /// a few non-string fields (arrays, the `remedies`/`name_syn_opt` objects),
+  /// unlike the other three's flat string fields. Returns the new `case_id`
+  /// as a string, or throws with a user-facing message.
   Future<String> _submitPaper(
     String path,
-    Map<String, String> fields, {
+    Map<String, dynamic> fields, {
     required String action,
   }) async {
     log('$path request fields: $fields');
@@ -585,8 +616,8 @@ class ApiReportRepository implements ReportRepository {
       'mobile_no': paper.mobileNumbers,
       'challenges': paper.challenges,
       'business_name': paper.businessNames,
-      'favourable_number': paper.favourableNumbers ?? '',
-      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
+      'favourable_number': paper.favourableNumbers,
+      'non_favourable_numbers': paper.nonFavourableNumbers,
     };
     await _updatePaper(
       '${ApiConfig.createCasePaper}/$id',
@@ -670,48 +701,16 @@ class ApiReportRepository implements ReportRepository {
 
   @override
   Future<GeneratedReport> updateMainReport(String id, MainReport paper) async {
-    final primary =
-        paper.nameSynOptions.isNotEmpty
-            ? paper.nameSynOptions.first
-            : const NameSynOption();
-    final nameSynOpt = paper.nameSynOptions
-        .map((o) => o.displayName)
-        .where((d) => d.isNotEmpty)
-        .join('; ');
-    final remedies = [
-      if (paper.physicalRemedy != null) 'Physical: ${paper.physicalRemedy}',
-      if (paper.vastuRemedy != null) 'Vastu: ${paper.vastuRemedy}',
-      if (paper.vedicRemedy != null) 'Vedic: ${paper.vedicRemedy}',
-    ].join(', ');
-
     final fields = {
-      'record_type': 'main_report',
-      'report_date': formatApiDate(paper.caseDate),
-      'first_name': primary.firstName,
-      'middle_name': primary.middleName,
-      'last_name': primary.surname,
-      'report_language': paper.languageType?.apiValue ?? '',
-      'name_syn_opt': nameSynOpt,
-      'b_name_syn_opt': paper.businessNameSyncs.join(', '),
-      'remedies': remedies,
-      'favourable_number': paper.favourableNumbers ?? '',
-      'non_favourable_numbers': paper.nonFavourableNumbers ?? '',
-      'favourable_dates': paper.favourableDates ?? '',
-      'non_favourable_dates': paper.nonFavourableDates ?? '',
-      'color': paper.favourableColors ?? '',
-      'non_favourable_color': paper.nonFavourableColors ?? '',
-      'favourable_alphabets': paper.favourableAlphabets ?? '',
-      'non_favourable_alphabets': paper.nonFavourableAlphabets ?? '',
-      'suggested_e_mail': paper.emailSuggestions ?? '',
-      'suggested_combinations_for_mobile_number':
-          paper.mobileNumberSuggestions ?? '',
-      'suggested_total_for_mobile_number':
-          paper.suggestedTotalForMobile ?? '',
-      'suggested_house_number': paper.suggestedHouseNumbers ?? '',
-      'suggested_account_number': paper.suggestedAccountNumber ?? '',
-      'other_suggested_remedies': paper.otherRemedies ?? '',
-      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
-      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
+      ..._mainReportFields(paper),
+      'favourable_number': paper.favourableNumbers,
+      'non_favourable_numbers': paper.nonFavourableNumbers,
+      'favourable_dates': paper.favourableDates,
+      'non_favourable_dates': paper.nonFavourableDates,
+      'color': paper.favourableColors,
+      'non_favourable_color': paper.nonFavourableColors,
+      'favourable_alphabets': paper.favourableAlphabets,
+      'non_favourable_alphabets': paper.nonFavourableAlphabets,
     };
     await _updatePaper(
       '${ApiConfig.createMainReport}/$id',
@@ -728,6 +727,26 @@ class ApiReportRepository implements ReportRepository {
           paper.nameSynOptions.length * 2 +
           paper.businessNameSyncs.length,
     );
+  }
+
+  @override
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) async {
+    try {
+      final response = await dio.post<Map<String, dynamic>>(
+        ApiConfig.searchCasePaper,
+        data: {'text': text},
+      );
+      final body = response.data ?? const {};
+      if (body['success'] != true) return const [];
+      final rows = (body['data'] as List?) ?? const [];
+      return rows
+          .cast<Map<String, dynamic>>()
+          .map(CasePaperSearchResult.fromApiJson)
+          .toList();
+    } on DioException catch (e) {
+      log('${ApiConfig.searchCasePaper} error response body: ${e.response?.data}');
+      throw Exception(_messageFor(e, action: 'search case papers'));
+    }
   }
 
   /// GETs an existing report's full data for the Edit form. Returns the

@@ -29,8 +29,8 @@ class CasePaperFormViewModel extends BaseViewModel {
   Gender? gender;
   Language? languageType;
   DateTime? dateOfBirth;
-  String favourableNumbers = '';
-  String nonFavourableNumbers = '';
+  List<int> favourableNumbers = [];
+  List<int> nonFavourableNumbers = [];
 
   // --- Repeatable groups --------------------------------------------
   final List<String> challenges = [''];
@@ -52,9 +52,9 @@ class CasePaperFormViewModel extends BaseViewModel {
   void setSurname(String v) => _touch(() => surname = v);
   void setNickname1(String v) => _touch(() => nickname1 = v);
   void setNickname2(String v) => _touch(() => nickname2 = v);
-  void setFavourableNumbers(String v) => _touch(() => favourableNumbers = v);
-  void setNonFavourableNumbers(String v) =>
-      _touch(() => nonFavourableNumbers = v);
+  void setFavourableNumbers(List<int> v) => _set(() => favourableNumbers = v);
+  void setNonFavourableNumbers(List<int> v) =>
+      _set(() => nonFavourableNumbers = v);
 
   void setGender(Gender? v) => _set(() => gender = v);
   void setLanguageType(Language? v) => _set(() => languageType = v);
@@ -98,6 +98,9 @@ class CasePaperFormViewModel extends BaseViewModel {
   List<String> get _cleanChallenges =>
       challenges.map((c) => c.trim()).where((c) => c.isNotEmpty).toList();
 
+  List<String> get _cleanMobileNumbers =>
+      mobileNumbers.map((m) => m.trim()).where((m) => m.isNotEmpty).toList();
+
   static final RegExp _lettersOnly = RegExp(r'^[A-Za-z\s]+$');
   static final RegExp _tenDigitMobile = RegExp(r'^\d{10}$');
 
@@ -123,13 +126,52 @@ class CasePaperFormViewModel extends BaseViewModel {
       return 'Nickname 2 must contain only alphabets.';
     }
     if (dateOfBirth == null) return 'Date of birth is required.';
+    if (gender == null) return 'Gender is required.';
+    if (!isEditing && languageType == null) return 'Language is required.';
     if (_cleanChallenges.isEmpty) {
       return 'Add at least one challenge.';
+    }
+    if (_cleanMobileNumbers.isEmpty) {
+      return 'Add at least one mobile number.';
     }
     for (final mobile in mobileNumbers) {
       final trimmed = mobile.trim();
       if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
         return 'Enter a valid 10 digit mobile number.';
+      }
+    }
+    return null;
+  }
+
+  /// Which field [validationError] is currently about — mirrors its checks
+  /// in the same order, so the screen can show the message under that field
+  /// and scroll to it, instead of in a banner above the Save button.
+  String? get erroredField {
+    if (name.trim().isEmpty) return 'name';
+    if (!_lettersOnly.hasMatch(name.trim())) return 'name';
+    if (surname.trim().isEmpty) return 'surname';
+    if (!_lettersOnly.hasMatch(surname.trim())) return 'surname';
+    if (middleName.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(middleName.trim())) {
+      return 'middleName';
+    }
+    if (nickname1.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(nickname1.trim())) {
+      return 'nickname1';
+    }
+    if (nickname2.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(nickname2.trim())) {
+      return 'nickname2';
+    }
+    if (dateOfBirth == null) return 'dateOfBirth';
+    if (gender == null) return 'gender';
+    if (!isEditing && languageType == null) return 'language';
+    if (_cleanChallenges.isEmpty) return 'challenges';
+    if (_cleanMobileNumbers.isEmpty) return 'mobileNumbers';
+    for (final mobile in mobileNumbers) {
+      final trimmed = mobile.trim();
+      if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
+        return 'mobileNumbers';
       }
     }
     return null;
@@ -146,8 +188,8 @@ class CasePaperFormViewModel extends BaseViewModel {
       gender: gender,
       languageType: languageType,
       dateOfBirth: dateOfBirth!,
-      favourableNumbers: clean(favourableNumbers),
-      nonFavourableNumbers: clean(nonFavourableNumbers),
+      favourableNumbers: favourableNumbers,
+      nonFavourableNumbers: nonFavourableNumbers,
       challenges: _cleanChallenges,
       businessNames:
           businessNames.map((b) => b.trim()).where((b) => b.isNotEmpty).toList(),
@@ -171,8 +213,8 @@ class CasePaperFormViewModel extends BaseViewModel {
       gender = paper.gender;
       languageType = paper.languageType;
       dateOfBirth = paper.dateOfBirth;
-      favourableNumbers = paper.favourableNumbers ?? '';
-      nonFavourableNumbers = paper.nonFavourableNumbers ?? '';
+      favourableNumbers = paper.favourableNumbers;
+      nonFavourableNumbers = paper.nonFavourableNumbers;
       challenges
         ..clear()
         ..addAll(paper.challenges.isEmpty ? [''] : paper.challenges);

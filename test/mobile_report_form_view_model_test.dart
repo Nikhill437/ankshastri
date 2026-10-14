@@ -104,6 +104,10 @@ class _CapturingRepository implements ReportRepository {
   Future<GeneratedReport> updateMainReport(
           String id, MainReport report) async =>
       throw UnimplementedError();
+
+  @override
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) async =>
+      throw UnimplementedError();
 }
 
 void main() {
@@ -114,6 +118,8 @@ void main() {
     expect(await vm.save(), isFalse);
     vm.setName('Asha');
     vm.setSurname('Rao');
+    expect(await vm.save(), isFalse); // no language/mobile number
+    vm.setLanguageType(Language.hindi);
     expect(await vm.save(), isFalse); // no mobile number
 
     vm.setMobileNumber(0, '9800000000');
@@ -128,6 +134,7 @@ void main() {
     final vm = MobileReportFormViewModel(repository: repo);
     vm.setName('A');
     vm.setSurname('B');
+    vm.setLanguageType(Language.hindi);
     vm.setMobileNumber(0, '9876543210');
     vm.setFrontCoverLayout(2);
     vm.setBorderLayout(3);
@@ -152,6 +159,7 @@ void main() {
     final vm = MobileReportFormViewModel(repository: repo);
     vm.setName('Asha');
     vm.setSurname('Rao');
+    vm.setLanguageType(Language.hindi);
     vm.setMobileNumber(0, '12345');
 
     expect(await vm.save(), isFalse);

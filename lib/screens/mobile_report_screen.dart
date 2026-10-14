@@ -5,7 +5,6 @@ import '../core/view_model_builder.dart';
 import '../data/models/generated_report.dart';
 import '../data/models/mobile_report.dart';
 import '../theme/app_theme.dart';
-import '../theme/cosmic_theme.dart';
 import '../viewmodels/mobile_report_form_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
@@ -28,18 +27,33 @@ final List<TextInputFormatter> _mobileNumberOnly = [
 /// an existing report instead of creating a new one. Field set mirrors the
 /// platform's Mobile Report form: basic information, mobile numbers and
 /// cover templates.
-class MobileReportScreen extends StatelessWidget {
+class MobileReportScreen extends StatefulWidget {
   const MobileReportScreen({super.key, this.editId});
 
   /// The existing report's id, when editing.
   final String? editId;
 
   @override
+  State<MobileReportScreen> createState() => _MobileReportScreenState();
+}
+
+class _MobileReportScreenState extends State<MobileReportScreen> {
+  /// One key per validatable field, so a failed save can scroll the user to
+  /// whichever one is invalid — see [MobileReportFormViewModel.erroredField].
+  final Map<String, GlobalKey> _fieldKeys = {
+    'name': GlobalKey(),
+    'surname': GlobalKey(),
+    'middleName': GlobalKey(),
+    'language': GlobalKey(),
+    'mobileNumbers': GlobalKey(),
+  };
+
+  @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<MobileReportFormViewModel>(
       viewModelBuilder: () => MobileReportFormViewModel(
         repository: Locator.reportRepository,
-        editId: editId,
+        editId: widget.editId,
       ),
       onModelReady: (vm) => vm.loadForEdit(),
       builder: (context, vm, _) {
@@ -87,11 +101,12 @@ class MobileReportScreen extends StatelessWidget {
                 key: ValueKey(vm.isLoaded),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
-                  Entrance(child: _BasicInfoSection(vm: vm)),
+                  Entrance(child: _BasicInfoSection(vm: vm, fieldKeys: _fieldKeys)),
                   const SizedBox(height: 14),
                   Entrance(
                     delay: const Duration(milliseconds: 60),
                     child: RepeatableSection(
+                      key: _fieldKeys['mobileNumbers'],
                       title: 'Mobile Numbers',
                       labelPrefix: 'Mobile No.',
                       values: vm.mobileNumbers,
@@ -100,7 +115,9 @@ class MobileReportScreen extends StatelessWidget {
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
                       inputFormatters: _mobileNumberOnly,
-                      // helperText: 'At least one field is required',
+                      helperText: vm.hasError && vm.erroredField == 'mobileNumbers'
+                          ? vm.errorMessage
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -116,7 +133,7 @@ class MobileReportScreen extends StatelessWidget {
                       onBorderSelected: vm.setBorderLayout,
                     ),
                   ),
-                  if (vm.hasError) ...[
+                  if (vm.hasError && vm.erroredField == null) ...[
                     const SizedBox(height: 14),
                     FormErrorText(vm.errorMessage ??
                         (isEditing ? 'Could not save.' : 'Could not create.')),
@@ -143,50 +160,78 @@ class MobileReportScreen extends StatelessWidget {
     final ok = await vm.save();
     if (ok && context.mounted) {
       Navigator.of(context).pop(vm.created);
+      return;
     }
+    _scrollToField(vm.erroredField);
+  }
+
+  void _scrollToField(String? field) {
+    if (field == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _fieldKeys[field]?.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        alignment: 0.1,
+      );
+    });
   }
 }
 
 class _BasicInfoSection extends StatelessWidget {
-  const _BasicInfoSection({required this.vm});
+  const _BasicInfoSection({required this.vm, required this.fieldKeys});
   final MobileReportFormViewModel vm;
+  final Map<String, GlobalKey> fieldKeys;
 
   @override
   Widget build(BuildContext context) {
+    String? errorFor(String field) =>
+        vm.hasError && vm.erroredField == field ? vm.errorMessage : null;
+
     return CollapsibleSection(
       title: 'Basic Information',
       children: [
         AppTextField(
+          key: fieldKeys['name'],
           label: 'Name',
           required: true,
           initialValue: vm.name,
           onChanged: vm.setName,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('name'),
         ),
         AppTextField(
+          key: fieldKeys['middleName'],
           label: 'Middle Name',
           initialValue: vm.middleName,
           onChanged: vm.setMiddleName,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('middleName'),
         ),
         AppTextField(
+          key: fieldKeys['surname'],
           label: 'Surname',
           required: true,
           initialValue: vm.surname,
           onChanged: vm.setSurname,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('surname'),
         ),
-        AppDropdownField<Language>(
-          label: 'Language',
-          hint: 'Select Language',
-          value: vm.languageType,
-          items: Language.values,
-          itemLabel: (l) => l.label,
-          onChanged: vm.setLanguageType,
-        ),
+        if (!vm.isEditing)
+          AppDropdownField<Language>(
+            key: fieldKeys['language'],
+            label: 'Language',
+            hint: 'Select Language',
+            required: true,
+            value: vm.languageType,
+            items: Language.values,
+            itemLabel: (l) => l.label,
+            onChanged: vm.setLanguageType,
+            errorText: errorFor('language'),
+          ),
       ],
     );
   }
 }
-
-

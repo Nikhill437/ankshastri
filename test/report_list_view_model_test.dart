@@ -108,6 +108,10 @@ class _FakeReportRepository implements ReportRepository {
   Future<GeneratedReport> updateMainReport(
           String id, MainReport report) async =>
       throw UnimplementedError();
+
+  @override
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) async =>
+      throw UnimplementedError();
 }
 
 void main() {

@@ -51,6 +51,12 @@ List<String> parseApiStringList(dynamic raw) {
   return const [];
 }
 
+/// Like [parseApiStringList], but for a multiselect of numbers (Favourable /
+/// Non-Favourable Numbers) — non-numeric entries are dropped rather than
+/// left in as unparsed strings.
+List<int> parseApiIntList(dynamic raw) =>
+    parseApiStringList(raw).map(int.tryParse).whereType<int>().toList();
+
 /// A plain text field, treating `null`/empty/whitespace-only as "unset".
 String? parseApiString(dynamic raw) {
   if (raw is! String) return null;

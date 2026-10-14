@@ -102,10 +102,16 @@ class _CapturingRepository implements ReportRepository {
   Future<GeneratedReport> updateMainReport(
           String id, MainReport report) async =>
       throw UnimplementedError();
+
+  @override
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) async =>
+      throw UnimplementedError();
 }
 
 void main() {
-  test('requires name, surname, dob and one challenge', () async {
+  test(
+      'requires name, surname, dob, gender, language, challenge and mobile number',
+      () async {
     final repo = _CapturingRepository();
     final vm = MiniReportFormViewModel(repository: repo);
 
@@ -114,9 +120,15 @@ void main() {
     vm.setSurname('Rao');
     expect(await vm.save(), isFalse);
     vm.setDateOfBirth(DateTime(1994, 3, 21));
-    expect(await vm.save(), isFalse);
-
+    expect(await vm.save(), isFalse); // no gender
+    vm.setGender(Gender.male);
+    expect(await vm.save(), isFalse); // no language
+    vm.setLanguageType(Language.hindi);
+    expect(await vm.save(), isFalse); // no challenge
     vm.setChallenge(0, 'Health');
+    expect(await vm.save(), isFalse); // no mobile number
+
+    vm.setMobileNumber(0, '9876543210');
     vm.setBusinessName(0, 'Rao & Co');
     vm.setFrontCoverLayout(1);
     vm.setBorderLayout(4);
@@ -154,7 +166,9 @@ void main() {
     vm.setName('Asha');
     vm.setSurname('Rao');
     vm.setDateOfBirth(DateTime(1994, 3, 21));
+    vm.setGender(Gender.male);
     vm.setChallenge(0, 'Health');
+    vm.setLanguageType(Language.hindi);
     vm.setMobileNumber(0, '12345');
 
     expect(await vm.save(), isFalse);
@@ -171,8 +185,10 @@ void main() {
     vm.setName('Asha');
     vm.setSurname('Rao');
     vm.setDateOfBirth(DateTime(1994, 3, 21));
+    vm.setGender(Gender.male);
     vm.setChallenge(0, 'Health');
     vm.setLanguageType(Language.hindi);
+    vm.setMobileNumber(0, '9876543210');
 
     expect(await vm.save(), isTrue);
     expect(repo.created!.languageType, Language.hindi);

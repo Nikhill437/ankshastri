@@ -45,17 +45,17 @@ class MainReport {
     this.linkedCasePaper,
     this.languageType,
     this.businessNameSyncs = const [],
-    this.physicalRemedy,
-    this.vastuRemedy,
-    this.vedicRemedy,
-    this.favourableNumbers,
-    this.nonFavourableNumbers,
-    this.favourableDates,
-    this.nonFavourableDates,
-    this.favourableColors,
-    this.nonFavourableColors,
-    this.favourableAlphabets,
-    this.nonFavourableAlphabets,
+    this.physicalRemedy = const [],
+    this.vastuRemedy = const [],
+    this.vedicRemedy = const [],
+    this.favourableNumbers = const [],
+    this.nonFavourableNumbers = const [],
+    this.favourableDates = const [],
+    this.nonFavourableDates = const [],
+    this.favourableColors = const [],
+    this.nonFavourableColors = const [],
+    this.favourableAlphabets = const [],
+    this.nonFavourableAlphabets = const [],
     this.emailSuggestions,
     this.mobileNumberSuggestions,
     this.suggestedTotalForMobile,
@@ -64,12 +64,36 @@ class MainReport {
     this.otherRemedies,
     this.frontCoverLayout = 0,
     this.borderLayout = 0,
+    this.clientFirstName,
+    this.clientMiddleName,
+    this.clientSurname,
+    this.gender,
+    this.dateOfBirth,
+    this.nickname1,
+    this.nickname2,
+    this.challenges = const [],
+    this.businessNames = const [],
+    this.mobileNumbers = const [],
   });
 
   // Case Paper
   final DateTime caseDate;
   final String? linkedCasePaper;
   final Language? languageType;
+
+  // Client identity, name synonyms and every other field below this point
+  // are carried straight from the linked Case Paper — the Main Report form
+  // itself has no editable fields for them.
+  final String? clientFirstName;
+  final String? clientMiddleName;
+  final String? clientSurname;
+  final Gender? gender;
+  final DateTime? dateOfBirth;
+  final String? nickname1;
+  final String? nickname2;
+  final List<String> challenges;
+  final List<String> businessNames;
+  final List<String> mobileNumbers;
 
   // Name Syn Options
   final List<NameSynOption> nameSynOptions;
@@ -78,25 +102,25 @@ class MainReport {
   final List<String> businessNameSyncs;
 
   // Remedies
-  final String? physicalRemedy;
-  final String? vastuRemedy;
-  final String? vedicRemedy;
+  final List<String> physicalRemedy;
+  final List<String> vastuRemedy;
+  final List<String> vedicRemedy;
 
   // Numbers
-  final String? favourableNumbers;
-  final String? nonFavourableNumbers;
+  final List<int> favourableNumbers;
+  final List<int> nonFavourableNumbers;
 
   // Dates
-  final String? favourableDates;
-  final String? nonFavourableDates;
+  final List<String> favourableDates;
+  final List<String> nonFavourableDates;
 
   // Colors
-  final String? favourableColors;
-  final String? nonFavourableColors;
+  final List<String> favourableColors;
+  final List<String> nonFavourableColors;
 
   // Alphabets
-  final String? favourableAlphabets;
-  final String? nonFavourableAlphabets;
+  final List<String> favourableAlphabets;
+  final List<String> nonFavourableAlphabets;
 
   // Suggestions
   final String? emailSuggestions;
@@ -111,6 +135,11 @@ class MainReport {
   final int borderLayout;
 
   String get clientName {
+    final fromLink =
+        [clientFirstName, clientMiddleName, clientSurname]
+            .where((p) => p != null && p.trim().isNotEmpty)
+            .join(' ');
+    if (fromLink.isNotEmpty) return fromLink;
     final first = nameSynOptions.firstWhere(
       (o) => !o.isBlank,
       orElse: () => const NameSynOption(),
@@ -120,40 +149,42 @@ class MainReport {
 
   /// Parses `GET /reports/main-paper/{id}`'s `data` object (edit prefill).
   ///
-  /// `name_syn_opt`/`b_name_syn_opt`/`remedies` are stored as whatever this
-  /// app's own create payload sent (a flat joined string, not structured
-  /// JSON — see [ApiReportRepository.createMainReport]), so they're parsed
-  /// back using that same format. Unrecognised/empty content just yields an
-  /// empty list rather than guessing.
+  /// `first_name`/`middle_name`/`last_name` and the other passthrough fields
+  /// (`gender`, `birth_date`, `nick_name`, `opt_nick_name`, `challenges`,
+  /// `business_name`, `mobile_no`) hold whatever was carried from the linked
+  /// Case Paper at save time — same field names as `CasePaper.fromApiJson`.
+  /// `name_syn_opt`/`b_name_syn_opt` are JSON arrays of objects, and
+  /// `remedies` a JSON object of `{physical, vastu, vedic}` strings.
   factory MainReport.fromApiJson(Map<String, dynamic> json) {
-    final primary = NameSynOption(
-      firstName: json['first_name'] as String? ?? '',
-      middleName: parseApiString(json['middle_name']) ?? '',
-      surname: json['last_name'] as String? ?? '',
-    );
-    final nameSynOptions = [
-      if (!primary.isBlank) primary,
-      ..._parseNameSynOpt(json['name_syn_opt']),
-    ];
     final remedies = _parseRemedies(json['remedies']);
 
     return MainReport(
       caseDate: parseApiDate(json['report_date']) ?? DateTime.now(),
       languageType: parseApiLanguage(json['report_language']),
-      nameSynOptions:
-          nameSynOptions.isEmpty ? const [NameSynOption()] : nameSynOptions,
-      businessNameSyncs: parseApiStringList(json['b_name_syn_opt']),
-      physicalRemedy: remedies['physical'],
-      vastuRemedy: remedies['vastu'],
-      vedicRemedy: remedies['vedic'],
-      favourableNumbers: parseApiString(json['favourable_number']),
-      nonFavourableNumbers: parseApiString(json['non_favourable_numbers']),
-      favourableDates: parseApiString(json['favourable_dates']),
-      nonFavourableDates: parseApiString(json['non_favourable_dates']),
-      favourableColors: parseApiString(json['color']),
-      nonFavourableColors: parseApiString(json['non_favourable_color']),
-      favourableAlphabets: parseApiString(json['favourable_alphabets']),
-      nonFavourableAlphabets: parseApiString(json['non_favourable_alphabets']),
+      clientFirstName: parseApiString(json['first_name']),
+      clientMiddleName: parseApiString(json['middle_name']),
+      clientSurname: parseApiString(json['last_name']),
+      gender: parseApiGender(json['gender']),
+      dateOfBirth: parseApiDate(json['birth_date']),
+      nickname1: parseApiString(json['nick_name']),
+      nickname2: parseApiString(json['opt_nick_name']),
+      challenges: parseApiStringList(json['challenges']),
+      businessNames: parseApiStringList(json['business_name']),
+      mobileNumbers: parseApiStringList(json['mobile_no']),
+      nameSynOptions: _parseNameSynOpt(json['name_syn_opt']),
+      businessNameSyncs: _parseBusinessNameSyncs(json['b_name_syn_opt']),
+      physicalRemedy: remedies['physical'] ?? const [],
+      vastuRemedy: remedies['vastu'] ?? const [],
+      vedicRemedy: remedies['vedic'] ?? const [],
+      favourableNumbers: parseApiIntList(json['favourable_number']),
+      nonFavourableNumbers: parseApiIntList(json['non_favourable_numbers']),
+      favourableDates: parseApiStringList(json['favourable_dates']),
+      nonFavourableDates: parseApiStringList(json['non_favourable_dates']),
+      favourableColors: parseApiStringList(json['color']),
+      nonFavourableColors: parseApiStringList(json['non_favourable_color']),
+      favourableAlphabets: parseApiStringList(json['favourable_alphabets']),
+      nonFavourableAlphabets:
+          parseApiStringList(json['non_favourable_alphabets']),
       emailSuggestions: parseApiString(json['suggested_e_mail']),
       mobileNumberSuggestions:
           parseApiString(json['suggested_combinations_for_mobile_number']),
@@ -168,31 +199,87 @@ class MainReport {
   }
 }
 
+/// `name_syn_opt` is a JSON array of `{firstName, middleName, lastName}`
+/// objects. Tolerates the old semicolon-joined-string format too, for
+/// records saved before this shape changed.
 List<NameSynOption> _parseNameSynOpt(dynamic raw) {
-  if (raw is! String) return const [];
-  final trimmed = raw.trim();
-  if (trimmed.isEmpty || trimmed == '{}' || trimmed == '[]') return const [];
-  return trimmed
-      .split(';')
-      .map((e) => e.trim())
-      .where((e) => e.isNotEmpty)
-      .map((e) => NameSynOption(firstName: e))
-      .toList();
+  if (raw is List) {
+    return raw
+        .whereType<Map>()
+        .map((e) => NameSynOption(
+              firstName: '${e['firstName'] ?? ''}'.trim(),
+              middleName: '${e['middleName'] ?? ''}'.trim(),
+              surname: '${e['lastName'] ?? ''}'.trim(),
+            ))
+        .where((o) => !o.isBlank)
+        .toList();
+  }
+  if (raw is String) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed == '{}' || trimmed == '[]') return const [];
+    return trimmed
+        .split(';')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map((e) => NameSynOption(firstName: e))
+        .toList();
+  }
+  return const [];
 }
 
-Map<String, String?> _parseRemedies(dynamic raw) {
+/// `b_name_syn_opt` is a JSON array of `{name}` objects. Tolerates a plain
+/// string list / comma-joined string too, for records saved before this
+/// shape changed.
+List<String> _parseBusinessNameSyncs(dynamic raw) {
+  if (raw is List) {
+    return raw
+        .map((e) => e is Map ? '${e['name'] ?? ''}' : '$e')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+  // Unset comes back as the literal string "{}" (not "[]"), which
+  // parseApiStringList doesn't treat as empty — it would otherwise fall
+  // through to comma-splitting and produce a single bogus '{}' entry.
+  if (raw is String && raw.trim() == '{}') return const [];
+  return parseApiStringList(raw);
+}
+
+/// Parses the `remedies` field — a JSON object of `{physical, vastu, vedic}`
+/// strings, each a comma-joined list of remedies. Tolerates the old
+/// `"Physical: r1; r2|Vastu: ..."` composite-string format too, for records
+/// saved before this shape changed.
+Map<String, List<String>> _parseRemedies(dynamic raw) {
+  if (raw is Map) {
+    List<String> items(dynamic v) => v is String
+        ? v.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
+        : const [];
+    return {
+      if (raw['physical'] != null) 'physical': items(raw['physical']),
+      if (raw['vastu'] != null) 'vastu': items(raw['vastu']),
+      if (raw['vedic'] != null) 'vedic': items(raw['vedic']),
+    };
+  }
   if (raw is! String) return const {};
   final trimmed = raw.trim();
   if (trimmed.isEmpty || trimmed == '{}') return const {};
-  final result = <String, String?>{};
-  for (final part in trimmed.split(',')) {
+
+  List<String> items(String seg, String prefix) => seg
+      .substring(prefix.length)
+      .split(';')
+      .map((e) => e.trim())
+      .where((e) => e.isNotEmpty)
+      .toList();
+
+  final result = <String, List<String>>{};
+  for (final part in trimmed.split('|')) {
     final seg = part.trim();
     if (seg.startsWith('Physical:')) {
-      result['physical'] = seg.substring('Physical:'.length).trim();
+      result['physical'] = items(seg, 'Physical:');
     } else if (seg.startsWith('Vastu:')) {
-      result['vastu'] = seg.substring('Vastu:'.length).trim();
+      result['vastu'] = items(seg, 'Vastu:');
     } else if (seg.startsWith('Vedic:')) {
-      result['vedic'] = seg.substring('Vedic:'.length).trim();
+      result['vedic'] = items(seg, 'Vedic:');
     }
   }
   return result;

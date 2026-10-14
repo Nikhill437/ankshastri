@@ -25,6 +25,7 @@ class ApiConfig {
       '/dashboard/getReportsCountAdmin';
   static const String userRoleList = '/lookups/userRole/list';
   static const String analysisPredict = '/analysis/predict';
+  static const String searchCasePaper = '/reports/case-paper/search';
 
   /// `GET /reports/generate/{recordType}/{reportId}?action=view&output=stream`
   /// — streams the generated report's PDF bytes.

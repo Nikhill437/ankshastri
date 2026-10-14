@@ -60,9 +60,15 @@ class _CapturingRepository implements ReportRepository {
   Future<Uint8List> fetchReportPdf(GeneratedReport report) async =>
       throw UnimplementedError();
 
+  CasePaper linkedCasePaperFixture = CasePaper(
+    name: 'Asha',
+    surname: 'Rao',
+    dateOfBirth: DateTime(1994, 3, 21),
+  );
+
   @override
   Future<CasePaper> fetchCasePaperForEdit(String id) async =>
-      throw UnimplementedError();
+      linkedCasePaperFixture;
 
   @override
   Future<MobileReport> fetchMobileReportForEdit(String id) async =>
@@ -102,26 +108,36 @@ class _CapturingRepository implements ReportRepository {
       pages: 24,
     );
   }
+
+  @override
+  Future<List<CasePaperSearchResult>> searchCasePapers(String text) async =>
+      throw UnimplementedError();
 }
 
 void main() {
-  test('requires a first name and surname in Name Syn Option 1', () async {
+  test('requires a linked Case Paper and a language', () async {
     final repo = _CapturingRepository();
     final vm = MainReportFormViewModel(repository: repo);
 
-    expect(await vm.save(), isFalse);
-    vm.setNameSyn(0, firstName: 'Asha');
-    expect(await vm.save(), isFalse);
+    expect(await vm.save(), isFalse); // nothing linked yet
+    await vm.setLinkedCasePaper(const CasePaperSearchResult(
+      caseId: 'cp1',
+      firstName: 'Asha',
+      lastName: 'Rao',
+    ));
+    expect(await vm.save(), isFalse); // no language
 
-    vm.setNameSyn(0, surname: 'Rao');
-    vm.setPhysicalRemedy('Gemstone');
-    vm.setFavourableColors('Green');
-    vm.setFavourableAlphabets('A');
+    vm.setLanguageType(Language.hindi);
+    vm.setPhysicalRemedy(['Gemstone']);
+    vm.setFavourableColors(['Green']);
+    vm.setFavourableAlphabets(['A']);
 
     expect(await vm.save(), isTrue);
     expect(repo.created!.clientName, 'Asha Rao');
-    expect(repo.created!.physicalRemedy, 'Gemstone');
-    expect(repo.created!.favourableColors, 'Green');
+    expect(repo.created!.clientFirstName, 'Asha');
+    expect(repo.created!.clientSurname, 'Rao');
+    expect(repo.created!.physicalRemedy, ['Gemstone']);
+    expect(repo.created!.favourableColors, ['Green']);
     expect(vm.created!.id, 'mx1');
   });
 
@@ -140,8 +156,12 @@ void main() {
   test('blank name syn options are dropped from the composed report', () async {
     final repo = _CapturingRepository();
     final vm = MainReportFormViewModel(repository: repo);
-    vm.setNameSyn(0, firstName: 'Asha', surname: 'Rao');
+    await vm.setLinkedCasePaper(
+      const CasePaperSearchResult(caseId: 'cp1', firstName: 'Asha', lastName: 'Rao'),
+    );
+    vm.setNameSyn(0, firstName: 'Priya', surname: 'Deshpande');
     vm.addNameSyn(); // stays blank
+    vm.setLanguageType(Language.hindi);
 
     await vm.save();
     expect(repo.created!.nameSynOptions.length, 1);
@@ -150,7 +170,9 @@ void main() {
   test('composes the selected language type for the repository', () async {
     final repo = _CapturingRepository();
     final vm = MainReportFormViewModel(repository: repo);
-    vm.setNameSyn(0, firstName: 'Asha', surname: 'Rao');
+    await vm.setLinkedCasePaper(
+      const CasePaperSearchResult(caseId: 'cp1', firstName: 'Asha', lastName: 'Rao'),
+    );
     vm.setLanguageType(Language.hindi);
 
     expect(await vm.save(), isTrue);

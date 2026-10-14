@@ -5,7 +5,6 @@ import '../core/view_model_builder.dart';
 import '../data/models/case_paper.dart';
 import '../data/models/generated_report.dart';
 import '../theme/app_theme.dart';
-import '../theme/cosmic_theme.dart';
 import '../viewmodels/case_paper_form_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
@@ -23,29 +22,46 @@ final List<TextInputFormatter> _mobileNumberOnly = [
   LengthLimitingTextInputFormatter(10),
 ];
 
-/// Digits with `,`/space separators — for comma-separated number lists
-/// (Favourable Numbers, Non Favourable Numbers).
-final List<TextInputFormatter> _digitsListOnly = [
-  FilteringTextInputFormatter.allow(RegExp(r'[0-9, ]')),
-];
+/// Selectable range for the Favourable/Non Favourable Numbers multiselect.
+final List<int> _numberOptions = List.generate(9, (i) => i + 1);
 
 /// Generate Reports › Case Paper. Pops with the created/updated
 /// [GeneratedReport], or `null` if the user backs out. Pass [editId] to edit
 /// an existing report instead of creating a new one. Field set mirrors the
 /// platform's Case Paper form: basic information, challenges, business names
 /// and mobile numbers.
-class CasePaperFormScreen extends StatelessWidget {
+class CasePaperFormScreen extends StatefulWidget {
   const CasePaperFormScreen({super.key, this.editId});
 
   /// The existing report's id, when editing.
   final String? editId;
 
   @override
+  State<CasePaperFormScreen> createState() => _CasePaperFormScreenState();
+}
+
+class _CasePaperFormScreenState extends State<CasePaperFormScreen> {
+  /// One key per validatable field, so a failed save can scroll the user to
+  /// whichever one is invalid — see [CasePaperFormViewModel.erroredField].
+  final Map<String, GlobalKey> _fieldKeys = {
+    'name': GlobalKey(),
+    'surname': GlobalKey(),
+    'middleName': GlobalKey(),
+    'nickname1': GlobalKey(),
+    'nickname2': GlobalKey(),
+    'dateOfBirth': GlobalKey(),
+    'gender': GlobalKey(),
+    'language': GlobalKey(),
+    'challenges': GlobalKey(),
+    'mobileNumbers': GlobalKey(),
+  };
+
+  @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<CasePaperFormViewModel>(
       viewModelBuilder: () => CasePaperFormViewModel(
         repository: Locator.reportRepository,
-        editId: editId,
+        editId: widget.editId,
       ),
       onModelReady: (vm) => vm.loadForEdit(),
       builder: (context, vm, _) {
@@ -93,17 +109,21 @@ class CasePaperFormScreen extends StatelessWidget {
                 key: ValueKey(vm.isLoaded),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
-                  Entrance(child: _BasicInfoSection(vm: vm)),
+                  Entrance(child: _BasicInfoSection(vm: vm, fieldKeys: _fieldKeys)),
                   const SizedBox(height: 14),
                   Entrance(
                     delay: const Duration(milliseconds: 60),
                     child: RepeatableSection(
+                      key: _fieldKeys['challenges'],
                       title: 'Challenges',
                       labelPrefix: 'Challenges',
                       values: vm.challenges,
                       onChanged: vm.setChallenge,
                       onAdd: vm.addChallenge,
                       onRemove: vm.removeChallenge,
+                      helperText: vm.hasError && vm.erroredField == 'challenges'
+                          ? vm.errorMessage
+                          : null,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -122,6 +142,7 @@ class CasePaperFormScreen extends StatelessWidget {
                   Entrance(
                     delay: const Duration(milliseconds: 140),
                     child: RepeatableSection(
+                      key: _fieldKeys['mobileNumbers'],
                       title: 'Mobile Numbers',
                       labelPrefix: 'Mobile No.',
                       values: vm.mobileNumbers,
@@ -130,9 +151,12 @@ class CasePaperFormScreen extends StatelessWidget {
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
                       inputFormatters: _mobileNumberOnly,
+                      helperText: vm.hasError && vm.erroredField == 'mobileNumbers'
+                          ? vm.errorMessage
+                          : null,
                     ),
                   ),
-                  if (vm.hasError) ...[
+                  if (vm.hasError && vm.erroredField == null) ...[
                     const SizedBox(height: 14),
                     FormErrorText(vm.errorMessage ??
                         (isEditing ? 'Could not save.' : 'Could not create.')),
@@ -159,93 +183,130 @@ class CasePaperFormScreen extends StatelessWidget {
     final ok = await vm.save();
     if (ok && context.mounted) {
       Navigator.of(context).pop(vm.created);
+      return;
     }
+    _scrollToField(vm.erroredField);
+  }
+
+  void _scrollToField(String? field) {
+    if (field == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _fieldKeys[field]?.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        alignment: 0.1,
+      );
+    });
   }
 }
 
 class _BasicInfoSection extends StatelessWidget {
-  const _BasicInfoSection({required this.vm});
+  const _BasicInfoSection({required this.vm, required this.fieldKeys});
   final CasePaperFormViewModel vm;
+  final Map<String, GlobalKey> fieldKeys;
 
   @override
   Widget build(BuildContext context) {
+    String? errorFor(String field) =>
+        vm.hasError && vm.erroredField == field ? vm.errorMessage : null;
+
     return CollapsibleSection(
       title: 'Basic Information',
       children: [
         AppTextField(
+          key: fieldKeys['name'],
           label: 'Name',
           required: true,
           initialValue: vm.name,
           onChanged: vm.setName,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('name'),
         ),
         AppTextField(
+          key: fieldKeys['middleName'],
           label: 'Middle Name',
           initialValue: vm.middleName,
           onChanged: vm.setMiddleName,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('middleName'),
         ),
         AppTextField(
+          key: fieldKeys['surname'],
           label: 'Surname',
           required: true,
           initialValue: vm.surname,
           onChanged: vm.setSurname,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('surname'),
         ),
         AppTextField(
+          key: fieldKeys['nickname1'],
           label: 'Nickname 1',
           initialValue: vm.nickname1,
           onChanged: vm.setNickname1,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('nickname1'),
         ),
         AppTextField(
+          key: fieldKeys['nickname2'],
           label: 'Nickname 2',
           initialValue: vm.nickname2,
           onChanged: vm.setNickname2,
           inputFormatters: _lettersOnly,
+          errorText: errorFor('nickname2'),
         ),
         AppDropdownField<Gender>(
+          key: fieldKeys['gender'],
           label: 'Gender',
           hint: 'Select Gender',
+          required: true,
           value: vm.gender,
           items: Gender.values,
           itemLabel: (g) => g.label,
           onChanged: vm.setGender,
+          errorText: errorFor('gender'),
         ),
-        AppDropdownField<Language>(
-          label: 'Language',
-          hint: 'Select Language',
-          value: vm.languageType,
-          items: Language.values,
-          itemLabel: (l) => l.label,
-          onChanged: vm.setLanguageType,
-        ),
+        if (!vm.isEditing)
+          AppDropdownField<Language>(
+            key: fieldKeys['language'],
+            label: 'Language',
+            hint: 'Select Language',
+            required: true,
+            value: vm.languageType,
+            items: Language.values,
+            itemLabel: (l) => l.label,
+            onChanged: vm.setLanguageType,
+            errorText: errorFor('language'),
+          ),
         AppDateField(
+          key: fieldKeys['dateOfBirth'],
           label: 'Date Of Birth',
           required: true,
           value: vm.dateOfBirth,
           hint: 'Select Date Of Birth',
           onChanged: vm.setDateOfBirth,
+          errorText: errorFor('dateOfBirth'),
         ),
         NumerologyGrid(values: vm.numerology),
         const SizedBox(height: 16),
-        AppTextField(
+        AppMultiSelectField<int>(
           label: 'Favourable Numbers',
-          initialValue: vm.favourableNumbers,
-          keyboardType: TextInputType.number,
+          items: _numberOptions,
+          itemLabel: (n) => '$n',
+          selected: vm.favourableNumbers,
           onChanged: vm.setFavourableNumbers,
-          inputFormatters: _digitsListOnly,
         ),
-        AppTextField(
+        AppMultiSelectField<int>(
           label: 'Non Favourable Numbers',
-          initialValue: vm.nonFavourableNumbers,
-          keyboardType: TextInputType.number,
+          items: _numberOptions,
+          itemLabel: (n) => '$n',
+          selected: vm.nonFavourableNumbers,
           onChanged: vm.setNonFavourableNumbers,
-          inputFormatters: _digitsListOnly,
         ),
       ],
     );
   }
 }
-
-

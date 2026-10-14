@@ -56,8 +56,8 @@ class CasePaper {
     this.nickname2,
     this.gender,
     this.languageType,
-    this.favourableNumbers,
-    this.nonFavourableNumbers,
+    this.favourableNumbers = const [],
+    this.nonFavourableNumbers = const [],
     this.challenges = const [],
     this.businessNames = const [],
     this.mobileNumbers = const [],
@@ -71,8 +71,8 @@ class CasePaper {
   final Gender? gender;
   final Language? languageType;
   final DateTime dateOfBirth;
-  final String? favourableNumbers;
-  final String? nonFavourableNumbers;
+  final List<int> favourableNumbers;
+  final List<int> nonFavourableNumbers;
   final List<String> challenges;
   final List<String> businessNames;
   final List<String> mobileNumbers;
@@ -92,8 +92,8 @@ class CasePaper {
       gender: parseApiGender(json['gender']),
       languageType: parseApiLanguage(json['report_language']),
       dateOfBirth: parseApiDate(json['birth_date']) ?? DateTime.now(),
-      favourableNumbers: parseApiString(json['favourable_number']),
-      nonFavourableNumbers: parseApiString(json['non_favourable_numbers']),
+      favourableNumbers: parseApiIntList(json['favourable_number']),
+      nonFavourableNumbers: parseApiIntList(json['non_favourable_numbers']),
       challenges: parseApiStringList(json['challenges']),
       businessNames: parseApiStringList(json['business_name']),
       mobileNumbers: parseApiStringList(json['mobile_no']),
@@ -113,5 +113,37 @@ class CasePaper {
     final b = reduce(dateOfBirth.day + dateOfBirth.month + dateOfBirth.year);
     final d = reduce(dateOfBirth.month + dateOfBirth.year);
     return (m, b, d);
+  }
+}
+
+/// One match from `POST /reports/case-paper/search` — used by Main Report's
+/// "Search Casepaper" field to link an existing Case Paper.
+class CasePaperSearchResult {
+  const CasePaperSearchResult({
+    required this.caseId,
+    required this.firstName,
+    this.middleName,
+    required this.lastName,
+    this.createdDate,
+  });
+
+  final String caseId;
+  final String firstName;
+  final String? middleName;
+  final String lastName;
+  final String? createdDate;
+
+  String get displayName => [firstName, middleName, lastName]
+      .where((p) => p != null && p.trim().isNotEmpty)
+      .join(' ');
+
+  factory CasePaperSearchResult.fromApiJson(Map<String, dynamic> json) {
+    return CasePaperSearchResult(
+      caseId: '${json['case_id']}',
+      firstName: (json['first_name'] as String? ?? '').trim(),
+      middleName: parseApiString(json['middle_name']),
+      lastName: (json['last_name'] as String? ?? '').trim(),
+      createdDate: parseApiString(json['created_date']),
+    );
   }
 }

@@ -126,11 +126,50 @@ class MiniReportFormViewModel extends BaseViewModel {
       return 'Nickname 2 must contain only alphabets.';
     }
     if (dateOfBirth == null) return 'Date of birth is required.';
+    if (gender == null) return 'Gender is required.';
+    if (!isEditing && languageType == null) return 'Language is required.';
     if (_clean(challenges).isEmpty) return 'Add at least one challenge.';
+    if (_clean(mobileNumbers).isEmpty) {
+      return 'Add at least one mobile number.';
+    }
     for (final mobile in mobileNumbers) {
       final trimmed = mobile.trim();
       if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
         return 'Enter a valid 10 digit mobile number.';
+      }
+    }
+    return null;
+  }
+
+  /// Which field [validationError] is currently about — mirrors its checks
+  /// in the same order, so the screen can show the message under that field
+  /// and scroll to it, instead of in a banner above the Save button.
+  String? get erroredField {
+    if (name.trim().isEmpty) return 'name';
+    if (!_lettersOnly.hasMatch(name.trim())) return 'name';
+    if (surname.trim().isEmpty) return 'surname';
+    if (!_lettersOnly.hasMatch(surname.trim())) return 'surname';
+    if (middleName.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(middleName.trim())) {
+      return 'middleName';
+    }
+    if (nickname1.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(nickname1.trim())) {
+      return 'nickname1';
+    }
+    if (nickname2.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(nickname2.trim())) {
+      return 'nickname2';
+    }
+    if (dateOfBirth == null) return 'dateOfBirth';
+    if (gender == null) return 'gender';
+    if (!isEditing && languageType == null) return 'language';
+    if (_clean(challenges).isEmpty) return 'challenges';
+    if (_clean(mobileNumbers).isEmpty) return 'mobileNumbers';
+    for (final mobile in mobileNumbers) {
+      final trimmed = mobile.trim();
+      if (trimmed.isNotEmpty && !_tenDigitMobile.hasMatch(trimmed)) {
+        return 'mobileNumbers';
       }
     }
     return null;

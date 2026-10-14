@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
+import '../data/models/case_paper.dart' show CasePaperSearchResult;
 import '../data/models/main_report.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
@@ -13,18 +17,30 @@ import '../widgets/gradient_button.dart';
 /// Generate Reports › Main Report. The platform's most detailed report form.
 /// Pops with the created/updated report, or `null` if the user backs out.
 /// Pass [editId] to edit an existing report instead of creating a new one.
-class MainReportScreen extends StatelessWidget {
+class MainReportScreen extends StatefulWidget {
   const MainReportScreen({super.key, this.editId});
 
   /// The existing report's id, when editing.
   final String? editId;
 
   @override
+  State<MainReportScreen> createState() => _MainReportScreenState();
+}
+
+class _MainReportScreenState extends State<MainReportScreen> {
+  /// One key per validatable field, so a failed save can scroll the user to
+  /// whichever one is invalid — see [MainReportFormViewModel.erroredField].
+  final Map<String, GlobalKey> _fieldKeys = {
+    'linkedCasePaper': GlobalKey(),
+    'language': GlobalKey(),
+  };
+
+  @override
   Widget build(BuildContext context) {
     return ViewModelBuilder<MainReportFormViewModel>(
       viewModelBuilder: () => MainReportFormViewModel(
         repository: Locator.reportRepository,
-        editId: editId,
+        editId: widget.editId,
       ),
       onModelReady: (vm) => vm.loadForEdit(),
       builder: (context, vm, _) {
@@ -70,7 +86,7 @@ class MainReportScreen extends StatelessWidget {
                 key: ValueKey(vm.isLoaded),
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
                 children: [
-                  _entrance(0, _CasePaperSection(vm: vm)),
+                  _entrance(0, _CasePaperSection(vm: vm, fieldKeys: _fieldKeys)),
                   _entrance(1, _NameSynSection(vm: vm)),
                   _entrance(2, _BusinessSection(vm: vm)),
                   _entrance(3, _RemediesSection(vm: vm)),
@@ -91,7 +107,7 @@ class MainReportScreen extends StatelessWidget {
                       onBorderSelected: vm.setBorderLayout,
                     ),
                   ),
-                  if (vm.hasError) ...[
+                  if (vm.hasError && vm.erroredField == null) ...[
                     const SizedBox(height: 14),
                     FormErrorText(vm.errorMessage ?? 'Could not save.'),
                   ],
@@ -127,44 +143,175 @@ class MainReportScreen extends StatelessWidget {
     final ok = await vm.save();
     if (ok && context.mounted) {
       Navigator.of(context).pop(vm.created);
+      return;
     }
+    _scrollToField(vm.erroredField);
+  }
+
+  void _scrollToField(String? field) {
+    if (field == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _fieldKeys[field]?.currentContext;
+      if (ctx == null) return;
+      Scrollable.ensureVisible(
+        ctx,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+        alignment: 0.1,
+      );
+    });
   }
 }
 
 // ---------------------------------------------------------------------------
 
 class _CasePaperSection extends StatelessWidget {
-  const _CasePaperSection({required this.vm});
+  const _CasePaperSection({required this.vm, required this.fieldKeys});
+  final MainReportFormViewModel vm;
+  final Map<String, GlobalKey> fieldKeys;
+
+  @override
+  Widget build(BuildContext context) {
+    String? errorFor(String field) =>
+        vm.hasError && vm.erroredField == field ? vm.errorMessage : null;
+
+    return CollapsibleSection(
+      title: 'Case Paper',
+      children: [
+        // AppDateField(
+        //   label: 'Date',
+        //   value: vm.caseDate,
+        //   hint: 'Select Date',
+        //   onChanged: vm.setCaseDate,
+        // ),
+        if (vm.isEditing) _OwnReportPreview(vm: vm),
+        AppSearchDropdownField<CasePaperSearchResult>(
+          key: fieldKeys['linkedCasePaper'],
+          label: 'Search Casepaper',
+          hint: 'Search by name',
+          required: true,
+          selectedLabel: vm.linkedCasePaperLabel,
+          itemLabel: (r) => r.displayName,
+          onSearch: vm.searchCasePapers,
+          onSelected: vm.setLinkedCasePaper,
+          errorText: errorFor('linkedCasePaper'),
+        ),
+        if (vm.isLoadingLinkedCasePaper)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 16),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 8),
+                Text(
+                  'Loading case paper details…',
+                  style: TextStyle(fontSize: 12.5),
+                ),
+              ],
+            ),
+          ),
+        if (vm.linkedCasePaper != null) _LinkedCasePaperPreview(vm: vm),
+        if (!vm.isEditing)
+          AppDropdownField<Language>(
+            key: fieldKeys['language'],
+            label: 'Language',
+            hint: 'Select Language',
+            required: true,
+            value: vm.languageType,
+            items: Language.values,
+            itemLabel: (l) => l.label,
+            onChanged: vm.setLanguageType,
+            errorText: errorFor('language'),
+          ),
+      ],
+    );
+  }
+}
+
+/// Inline PDF preview of the linked Case Paper, shown once one is selected
+/// from the "Search Casepaper" field. Re-fetches whenever a different case
+/// paper is linked (keyed on its id).
+class _LinkedCasePaperPreview extends StatelessWidget {
+  const _LinkedCasePaperPreview({required this.vm});
   final MainReportFormViewModel vm;
 
   @override
   Widget build(BuildContext context) {
-    return CollapsibleSection(
-      title: 'Case Paper',
-      children: [
-        AppDateField(
-          label: 'Date',
-          value: vm.caseDate,
-          hint: 'Select Date',
-          onChanged: vm.setCaseDate,
+    return _InlinePdfPreview(
+      previewKey: ValueKey('linked-${vm.linkedCasePaper}'),
+      builder: (format) => vm.fetchLinkedCasePaperPdf(),
+      errorLabel: 'Could not load this case paper\'s report.',
+    );
+  }
+}
+
+/// Inline PDF preview of this Main Report's own generated PDF, shown while
+/// editing an existing report so the user can see its current output.
+class _OwnReportPreview extends StatelessWidget {
+  const _OwnReportPreview({required this.vm});
+  final MainReportFormViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    return _InlinePdfPreview(
+      previewKey: ValueKey('own-${vm.editId}'),
+      builder: (format) => vm.fetchOwnReportPdf(),
+      errorLabel: 'Could not load this report.',
+    );
+  }
+}
+
+/// Shared bordered, fixed-height PDF preview box used for both the linked
+/// Case Paper preview and the current Main Report's own preview.
+class _InlinePdfPreview extends StatelessWidget {
+  const _InlinePdfPreview({
+    required this.previewKey,
+    required this.builder,
+    required this.errorLabel,
+  });
+
+  final Key previewKey;
+  final Future<Uint8List> Function(dynamic format) builder;
+  final String errorLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        height: 420,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: cosmic.cardStroke),
         ),
-        AppDropdownField<String>(
-          label: 'Search Casepaper',
-          hint: 'Search Casepaper',
-          value: vm.linkedCasePaper,
-          items: MainReportFormViewModel.casePapers,
-          itemLabel: (v) => v,
-          onChanged: vm.setLinkedCasePaper,
+        child: PdfPreview(
+          key: previewKey,
+          build: builder,
+          canChangeOrientation: false,
+          canChangePageFormat: false,
+          canDebug: false,
+          useActions: false,
+          loadingWidget: const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+          onError: (context, error) => Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                '$errorLabel\n$error',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.black87, fontSize: 12.5),
+              ),
+            ),
+          ),
         ),
-        AppDropdownField<Language>(
-          label: 'Language',
-          hint: 'Select Language',
-          value: vm.languageType,
-          items: Language.values,
-          itemLabel: (l) => l.label,
-          onChanged: vm.setLanguageType,
-        ),
-      ],
+      ),
     );
   }
 }
@@ -327,28 +474,28 @@ class _RemediesSection extends StatelessWidget {
     return CollapsibleSection(
       title: 'Remedies',
       children: [
-        AppDropdownField<String>(
+        AppSearchMultiSelectField<String>(
           label: 'Physical Remedies',
-          hint: 'Select Physical Remedies',
-          value: vm.physicalRemedy,
+          hint: 'Search physical remedies…',
           items: MainReportFormViewModel.physicalRemedies,
           itemLabel: (v) => v,
+          selected: vm.physicalRemedy,
           onChanged: vm.setPhysicalRemedy,
         ),
-        AppDropdownField<String>(
+        AppSearchMultiSelectField<String>(
           label: 'Vastu Remedies',
-          hint: 'Select Vastu Remedies',
-          value: vm.vastuRemedy,
+          hint: 'Search vastu remedies…',
           items: MainReportFormViewModel.vastuRemedies,
           itemLabel: (v) => v,
+          selected: vm.vastuRemedy,
           onChanged: vm.setVastuRemedy,
         ),
-        AppDropdownField<String>(
+        AppSearchMultiSelectField<String>(
           label: 'Vedic Remedies',
-          hint: 'Select Vedic Remedies',
-          value: vm.vedicRemedy,
+          hint: 'Search vedic remedies…',
           items: MainReportFormViewModel.vedicRemedies,
           itemLabel: (v) => v,
+          selected: vm.vedicRemedy,
           onChanged: vm.setVedicRemedy,
         ),
       ],
@@ -365,22 +512,27 @@ class _NumbersSection extends StatelessWidget {
     return CollapsibleSection(
       title: 'Numbers',
       children: [
-        AppTextField(
+        AppMultiSelectField<int>(
           label: 'Favourable Numbers',
-          initialValue: vm.favourableNumbers,
-          keyboardType: TextInputType.number,
+          items: _numberOptions,
+          itemLabel: (n) => '$n',
+          selected: vm.favourableNumbers,
           onChanged: vm.setFavourableNumbers,
         ),
-        AppTextField(
+        AppMultiSelectField<int>(
           label: 'Non Favourable Numbers',
-          initialValue: vm.nonFavourableNumbers,
-          keyboardType: TextInputType.number,
+          items: _numberOptions,
+          itemLabel: (n) => '$n',
+          selected: vm.nonFavourableNumbers,
           onChanged: vm.setNonFavourableNumbers,
         ),
       ],
     );
   }
 }
+
+/// Selectable range for the Favourable/Non Favourable Numbers multiselect.
+final List<int> _numberOptions = List.generate(9, (i) => i + 1);
 
 class _DatesSection extends StatelessWidget {
   const _DatesSection({required this.vm});
@@ -391,20 +543,18 @@ class _DatesSection extends StatelessWidget {
     return CollapsibleSection(
       title: 'Dates',
       children: [
-        AppDropdownField<String>(
+        AppMultiSelectField<String>(
           label: 'Favourable Dates',
-          hint: 'Select Favourable Dates',
-          value: vm.favourableDates,
           items: MainReportFormViewModel.dates,
           itemLabel: (v) => v,
+          selected: vm.favourableDates,
           onChanged: vm.setFavourableDates,
         ),
-        AppDropdownField<String>(
+        AppMultiSelectField<String>(
           label: 'Non Favourable Dates',
-          hint: 'Select Non Favourable Dates',
-          value: vm.nonFavourableDates,
           items: MainReportFormViewModel.dates,
           itemLabel: (v) => v,
+          selected: vm.nonFavourableDates,
           onChanged: vm.setNonFavourableDates,
         ),
       ],
@@ -421,20 +571,18 @@ class _ColorsSection extends StatelessWidget {
     return CollapsibleSection(
       title: 'Colors',
       children: [
-        AppDropdownField<String>(
+        AppMultiSelectField<String>(
           label: 'Favourable Colors',
-          hint: 'Select Favourable Colors',
-          value: vm.favourableColors,
           items: MainReportFormViewModel.colors,
           itemLabel: (v) => v,
+          selected: vm.favourableColors,
           onChanged: vm.setFavourableColors,
         ),
-        AppDropdownField<String>(
+        AppMultiSelectField<String>(
           label: 'Non Favourable Colors',
-          hint: 'Select Non Favourable Colors',
-          value: vm.nonFavourableColors,
           items: MainReportFormViewModel.colors,
           itemLabel: (v) => v,
+          selected: vm.nonFavourableColors,
           onChanged: vm.setNonFavourableColors,
         ),
       ],
@@ -451,20 +599,18 @@ class _AlphabetsSection extends StatelessWidget {
     return CollapsibleSection(
       title: 'Alphabets',
       children: [
-        AppDropdownField<String>(
+        AppMultiSelectField<String>(
           label: 'Favourable Alphabets',
-          hint: 'Select Favourable Alphabets',
-          value: vm.favourableAlphabets,
           items: MainReportFormViewModel.alphabets,
           itemLabel: (v) => v,
+          selected: vm.favourableAlphabets,
           onChanged: vm.setFavourableAlphabets,
         ),
-        AppDropdownField<String>(
+        AppMultiSelectField<String>(
           label: 'Non Favourable Alphabets',
-          hint: 'Select Non Favourable Alphabets',
-          value: vm.nonFavourableAlphabets,
           items: MainReportFormViewModel.alphabets,
           itemLabel: (v) => v,
+          selected: vm.nonFavourableAlphabets,
           onChanged: vm.setNonFavourableAlphabets,
         ),
       ],

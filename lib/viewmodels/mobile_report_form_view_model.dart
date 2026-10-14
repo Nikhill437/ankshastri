@@ -87,6 +87,7 @@ class MobileReportFormViewModel extends BaseViewModel {
         !_lettersOnly.hasMatch(middleName.trim())) {
       return 'Middle name must contain only alphabets.';
     }
+    if (!isEditing && languageType == null) return 'Language is required.';
     if (_cleanMobileNumbers.isEmpty) {
       return 'Add at least one mobile number.';
     }
@@ -94,6 +95,26 @@ class MobileReportFormViewModel extends BaseViewModel {
       if (!_tenDigitMobile.hasMatch(mobile)) {
         return 'Enter a valid 10 digit mobile number.';
       }
+    }
+    return null;
+  }
+
+  /// Which field [validationError] is currently about — mirrors its checks
+  /// in the same order, so the screen can show the message under that field
+  /// and scroll to it, instead of in a banner above the Save button.
+  String? get erroredField {
+    if (name.trim().isEmpty) return 'name';
+    if (!_lettersOnly.hasMatch(name.trim())) return 'name';
+    if (surname.trim().isEmpty) return 'surname';
+    if (!_lettersOnly.hasMatch(surname.trim())) return 'surname';
+    if (middleName.trim().isNotEmpty &&
+        !_lettersOnly.hasMatch(middleName.trim())) {
+      return 'middleName';
+    }
+    if (!isEditing && languageType == null) return 'language';
+    if (_cleanMobileNumbers.isEmpty) return 'mobileNumbers';
+    for (final mobile in _cleanMobileNumbers) {
+      if (!_tenDigitMobile.hasMatch(mobile)) return 'mobileNumbers';
     }
     return null;
   }
