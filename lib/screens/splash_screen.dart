@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../theme/app_theme.dart';
 import '../widgets/cosmic_background.dart';
@@ -89,15 +90,15 @@ class _SplashScreenState extends State<SplashScreen>
                         child: const _LogoPlate(),
                       ),
                     ),
-                    const SizedBox(height: 30),
+                    SizedBox(height: 30.sp(context)),
                     Opacity(
                       opacity: _textFade.value,
                       child: Transform.translate(
                         offset: Offset(0, _textSlide.value),
-                        child: const Text(
+                        child: Text(
                           'NUMEROLOGY · ASTROLOGY',
                           style: TextStyle(
-                            fontSize: 10.5,
+                            fontSize: 10.5.sp(context),
                             letterSpacing: 3,
                             fontWeight: FontWeight.w600,
                             color: AppColors.primaryDeep,
@@ -105,11 +106,11 @@ class _SplashScreenState extends State<SplashScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 42),
+                    SizedBox(height: 42.sp(context)),
                     Opacity(
                       opacity: _textFade.value,
                       child: SizedBox(
-                        width: 96,
+                        width: 96.sp(context),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(4),
                           child: LinearProgressIndicator(
@@ -138,31 +139,11 @@ class _LogoPlate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(26, 26, 26, 22),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(32),
-        border: Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primary.withValues(alpha: 0.45),
-            blurRadius: 54,
-            spreadRadius: 2,
-          ),
-          BoxShadow(
-            color: AppColors.primaryDeep.withValues(alpha: 0.20),
-            blurRadius: 22,
-            offset: const Offset(0, 14),
-          ),
-        ],
-      ),
-      child: Image.asset(
-        'assets/logo/Ankur_Logo.png',
-        width: 210,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.high,
-      ),
+    return Image.asset(
+      'assets/logo/Ankur_Logo.png',
+      width: 210.sp(context),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
     );
   }
 }

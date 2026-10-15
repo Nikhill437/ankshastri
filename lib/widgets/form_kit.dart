@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:respix/respix.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import 'glass_card.dart';
@@ -10,6 +11,11 @@ import 'glass_card.dart';
 /// Shared building blocks for the app's data-entry forms (User Registration,
 /// Case Paper, …). Every field renders a label above a boxed input in the
 /// premium purple style and adapts to the ambient [CosmicTheme].
+
+/// The horizontal page margin every full-screen list/form uses — wider on
+/// tablet/desktop so content doesn't stretch edge-to-edge on a big screen.
+double pageSidePadding(BuildContext context) =>
+    context.responsive(mobile: 16.0, tablet: 32.0, desktop: 64.0);
 
 InputDecoration appFieldDecoration(
   BuildContext context, {
@@ -24,9 +30,12 @@ InputDecoration appFieldDecoration(
     errorText: errorText,
     errorMaxLines: 3,
     fillColor: Colors.white.withValues(alpha: cosmic.isLight ? 0.55 : 0.06),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-    hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 13),
-    errorStyle: const TextStyle(color: Color(0xFFE0567B), fontSize: 11.5),
+    contentPadding: EdgeInsets.symmetric(
+      horizontal: 14.sp(context),
+      vertical: 12.sp(context),
+    ),
+    hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 13.sp(context)),
+    errorStyle: TextStyle(color: const Color(0xFFE0567B), fontSize: 11.5.sp(context)),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: cosmic.cardStroke),
@@ -54,12 +63,12 @@ class FieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: EdgeInsets.only(bottom: 6.sp(context)),
       child: RichText(
         text: TextSpan(
           text: text,
           style: GoogleFonts.poppins(
-            fontSize: 12.5,
+            fontSize: 12.5.sp(context),
             fontWeight: FontWeight.w600,
             color: Colors.black,
           ),
@@ -104,7 +113,7 @@ class AppTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -116,7 +125,7 @@ class AppTextField extends StatelessWidget {
             maxLines: maxLines,
             inputFormatters: inputFormatters,
             cursorColor: AppColors.primary,
-            style: TextStyle(color: Colors.black, fontSize: 14),
+            style: TextStyle(color: Colors.black, fontSize: 14.sp(context)),
             decoration: appFieldDecoration(context, hint: hint, errorText: errorText),
           ),
         ],
@@ -158,7 +167,7 @@ class AppDateField extends StatelessWidget {
               '${value!.month.toString().padLeft(2, '0')}/${value!.year}';
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -191,7 +200,7 @@ class AppDateField extends StatelessWidget {
                     child: Text(
                       text,
                       style: TextStyle(
-                        fontSize: 14,
+                        fontSize: 14.sp(context),
                         color: value == null
                             ? cosmic.textMuted
                             : cosmic.textPrimary,
@@ -200,7 +209,7 @@ class AppDateField extends StatelessWidget {
                   ),
                   Icon(
                     Icons.calendar_today_outlined,
-                    size: 17,
+                    size: 17.sp(context),
                     color: cosmic.textMuted,
                   ),
                 ],
@@ -239,7 +248,7 @@ class AppDropdownField<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -250,13 +259,13 @@ class AppDropdownField<T> extends StatelessWidget {
             decoration: appFieldDecoration(context, errorText: errorText),
             hint: Text(
               hint,
-              style: TextStyle(color: cosmic.textMuted, fontSize: 14),
+              style: TextStyle(color: cosmic.textMuted, fontSize: 14.sp(context)),
             ),
             dropdownColor: cosmic.isLight
                 ? const Color(0xFFF3EAFB)
                 : AppColors.cardTop,
             icon: Icon(Icons.keyboard_arrow_down, color: cosmic.textMuted),
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+            style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
             items: [
               for (final item in items)
                 DropdownMenuItem<T>(value: item, child: Text(itemLabel(item))),
@@ -355,7 +364,7 @@ class _AppSearchDropdownFieldState<T>
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -365,28 +374,28 @@ class _AppSearchDropdownFieldState<T>
             focusNode: _focusNode,
             onChanged: _onChanged,
             cursorColor: AppColors.primary,
-            style: const TextStyle(color: Colors.black, fontSize: 14),
+            style: TextStyle(color: Colors.black, fontSize: 14.sp(context)),
             decoration: appFieldDecoration(
               context,
               hint: widget.hint,
               errorText: widget.errorText,
             ).copyWith(
               suffixIcon: _loading
-                  ? const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: SizedBox(
+                  ? Padding(
+                      padding: EdgeInsets.all(14.sp(context)),
+                      child: const SizedBox(
                         width: 14,
                         height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       ),
                     )
-                  : Icon(Icons.search, size: 18, color: cosmic.textMuted),
+                  : Icon(Icons.search, size: 18.sp(context), color: cosmic.textMuted),
             ),
           ),
           if (_results.isNotEmpty)
             Container(
-              margin: const EdgeInsets.only(top: 6),
-              constraints: const BoxConstraints(maxHeight: 220),
+              margin: EdgeInsets.only(top: 6.sp(context)),
+              constraints: BoxConstraints(maxHeight: 220.sp(context)),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 color:
@@ -395,7 +404,7 @@ class _AppSearchDropdownFieldState<T>
               ),
               child: ListView.separated(
                 shrinkWrap: true,
-                padding: const EdgeInsets.symmetric(vertical: 4),
+                padding: EdgeInsets.symmetric(vertical: 4.sp(context)),
                 itemCount: _results.length,
                 separatorBuilder: (_, _) =>
                     Divider(height: 1, color: cosmic.cardStroke),
@@ -405,7 +414,7 @@ class _AppSearchDropdownFieldState<T>
                     dense: true,
                     title: Text(
                       widget.itemLabel(item),
-                      style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5),
+                      style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5.sp(context)),
                     ),
                     onTap: () => _select(item),
                   );
@@ -452,7 +461,7 @@ class AppDropdownMultiSelectField<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -469,7 +478,7 @@ class AppDropdownMultiSelectField<T> extends StatelessWidget {
                       hint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, color: cosmic.textMuted),
+                      style: TextStyle(fontSize: 14.sp(context), color: cosmic.textMuted),
                     ),
                   ),
                   Icon(Icons.keyboard_arrow_down, color: cosmic.textMuted),
@@ -479,15 +488,16 @@ class AppDropdownMultiSelectField<T> extends StatelessWidget {
           ),
           if (selected.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: EdgeInsets.only(top: 8.sp(context)),
               child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 8.sp(context),
+                runSpacing: 8.sp(context),
                 children: [
                   for (final item in selected)
                     _MultiSelectChip(
                       label: itemLabel(item),
                       selected: true,
+                      removable: true,
                       onTap: () => _toggle(item),
                     ),
                 ],
@@ -564,7 +574,8 @@ class _DropdownMultiSelectSheetState<T>
             .toList();
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+      padding: EdgeInsets.fromLTRB(
+          16.sp(context), 8.sp(context), 16.sp(context), 20.sp(context)),
       child: GlassCard(
         blur: 22,
         child: SizedBox(
@@ -574,9 +585,9 @@ class _DropdownMultiSelectSheetState<T>
             children: [
               Center(
                 child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 14),
+                  width: 40.sp(context),
+                  height: 4.sp(context),
+                  margin: EdgeInsets.only(bottom: 14.sp(context)),
                   decoration: BoxDecoration(
                     color: cosmic.cardStroke,
                     borderRadius: BorderRadius.circular(2),
@@ -588,8 +599,8 @@ class _DropdownMultiSelectSheetState<T>
                   Expanded(
                     child: Text(
                       widget.label,
-                      style: const TextStyle(
-                        fontSize: 16,
+                      style: TextStyle(
+                        fontSize: 16.sp(context),
                         fontWeight: FontWeight.w700,
                         color: Colors.black,
                       ),
@@ -601,25 +612,25 @@ class _DropdownMultiSelectSheetState<T>
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6.sp(context)),
               TextFormField(
                 controller: _controller,
                 onChanged: (v) => setState(() => _query = v),
                 cursorColor: AppColors.primary,
-                style: const TextStyle(color: Colors.black, fontSize: 14),
+                style: TextStyle(color: Colors.black, fontSize: 14.sp(context)),
                 decoration:
                     appFieldDecoration(context, hint: 'Search…').copyWith(
-                  suffixIcon: Icon(Icons.search, size: 18, color: cosmic.textMuted),
+                  suffixIcon: Icon(Icons.search, size: 18.sp(context), color: cosmic.textMuted),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.sp(context)),
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
                         child: Text(
                           'No matches',
-                          style:
-                              TextStyle(color: cosmic.textMuted, fontSize: 12.5),
+                          style: TextStyle(
+                              color: cosmic.textMuted, fontSize: 12.5.sp(context)),
                         ),
                       )
                     : ListView.separated(
@@ -632,7 +643,7 @@ class _DropdownMultiSelectSheetState<T>
                           return InkWell(
                             onTap: () => _toggle(item),
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              padding: EdgeInsets.symmetric(vertical: 10.sp(context)),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -640,17 +651,17 @@ class _DropdownMultiSelectSheetState<T>
                                     isSelected
                                         ? Icons.check_circle
                                         : Icons.circle_outlined,
-                                    size: 18,
+                                    size: 18.sp(context),
                                     color: isSelected
                                         ? AppColors.primary
                                         : cosmic.textMuted,
                                   ),
-                                  const SizedBox(width: 10),
+                                  SizedBox(width: 10.sp(context)),
                                   Expanded(
                                     child: Text(
                                       widget.itemLabel(item),
                                       style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: 13.sp(context),
                                         color: Colors.black,
                                       ),
                                     ),
@@ -695,22 +706,22 @@ class AppMultiSelectField<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FieldLabel(label, required: required),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(10),
+            padding: EdgeInsets.all(10.sp(context)),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
               color: Colors.white.withValues(alpha: cosmic.isLight ? 0.55 : 0.06),
               border: Border.all(color: cosmic.cardStroke),
             ),
             child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
+              spacing: 8.sp(context),
+              runSpacing: 8.sp(context),
               children: [
                 for (final item in items)
                   _MultiSelectChip(
@@ -736,11 +747,13 @@ class _MultiSelectChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    this.removable = false,
   });
 
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final bool removable;
 
   @override
   Widget build(BuildContext context) {
@@ -750,7 +763,8 @@ class _MultiSelectChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: EdgeInsets.symmetric(
+            horizontal: 14.sp(context), vertical: 8.sp(context)),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           gradient: selected ? AppColors.primaryGradient : null,
@@ -761,13 +775,30 @@ class _MultiSelectChip extends StatelessWidget {
             color: selected ? Colors.transparent : cosmic.cardStroke,
           ),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : cosmic.textMuted,
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5.sp(context),
+                  fontWeight: FontWeight.w600,
+                  color: selected ? Colors.white : cosmic.textMuted,
+                ),
+              ),
+            ),
+            if (removable) ...[
+              SizedBox(width: 6.sp(context)),
+              Icon(
+                Icons.close,
+                size: 14.sp(context),
+                color: selected ? Colors.white : cosmic.textMuted,
+              ),
+            ],
+          ],
         ),
       ),
     );
@@ -797,7 +828,7 @@ class AppToggleRow extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     final subtitle = value ? activeSubtitle : inactiveSubtitle;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.only(bottom: 12.sp(context)),
       child: Row(
         children: [
           Expanded(
@@ -808,7 +839,7 @@ class AppToggleRow extends StatelessWidget {
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 11, color: cosmic.textMuted),
+                    style: TextStyle(fontSize: 11.sp(context), color: cosmic.textMuted),
                   ),
               ],
             ),
@@ -832,12 +863,12 @@ class FormErrorText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.error_outline, color: Color(0xFFE0567B), size: 18),
-        const SizedBox(width: 8),
+        Icon(Icons.error_outline, color: const Color(0xFFE0567B), size: 18.sp(context)),
+        SizedBox(width: 8.sp(context)),
         Expanded(
           child: Text(
             message,
-            style: const TextStyle(color: Color(0xFFE0567B), fontSize: 12.5),
+            style: TextStyle(color: const Color(0xFFE0567B), fontSize: 12.5.sp(context)),
           ),
         ),
       ],
@@ -883,7 +914,7 @@ class RepeatableSection extends StatelessWidget {
       children: [
         for (var i = 0; i < values.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 14),
+            padding: EdgeInsets.only(bottom: 14.sp(context)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -899,7 +930,7 @@ class RepeatableSection extends StatelessWidget {
                         cursorColor: AppColors.primary,
                         style: TextStyle(
                           color: cosmic.textPrimary,
-                          fontSize: 14,
+                          fontSize: 14.sp(context),
                         ),
                         decoration: appFieldDecoration(context),
                         onChanged: (v) => onChanged(i, v),
@@ -908,19 +939,19 @@ class RepeatableSection extends StatelessWidget {
                     if (values.length > 1)
                       IconButton(
                         onPressed: () => onRemove(i),
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.remove_circle_outline,
-                          color: Color(0xFFE0567B),
-                          size: 20,
+                          color: const Color(0xFFE0567B),
+                          size: 20.sp(context),
                         ),
                       ),
                     if (i == values.length - 1)
                       IconButton(
                         onPressed: onAdd,
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.add_circle,
-                          color: Color(0xFF3CCB7F),
-                          size: 22,
+                          color: const Color(0xFF3CCB7F),
+                          size: 22.sp(context),
                         ),
                       ),
                   ],
@@ -930,10 +961,10 @@ class RepeatableSection extends StatelessWidget {
           ),
         if (helperText != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.only(bottom: 8.sp(context)),
             child: Text(
               helperText!,
-              style: const TextStyle(color: Color(0xFFE0567B), fontSize: 11.5),
+              style: TextStyle(color: const Color(0xFFE0567B), fontSize: 11.5.sp(context)),
             ),
           ),
       ],
@@ -970,7 +1001,12 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
+      padding: EdgeInsets.fromLTRB(
+        18.sp(context),
+        14.sp(context),
+        18.sp(context),
+        6.sp(context),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -978,15 +1014,15 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
             behavior: HitTestBehavior.opaque,
             onTap: () => setState(() => _open = !_open),
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 6),
+              padding: EdgeInsets.only(bottom: 6.sp(context)),
               child: Row(
                 children: [
                   Expanded(
                     child: RichText(
                       text: TextSpan(
                         text: widget.title,
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: TextStyle(
+                          fontSize: 16.sp(context),
                           fontWeight: FontWeight.w700,
                           color: AppColors.primary,
                         ),
@@ -1017,7 +1053,7 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [const SizedBox(height: 6), ...widget.children],
+              children: [SizedBox(height: 6.sp(context)), ...widget.children],
             ),
             crossFadeState: _open
                 ? CrossFadeState.showSecond
@@ -1056,7 +1092,7 @@ class NumerologyGrid extends StatelessWidget {
           for (var i = 0; i < cells.length; i++)
             Expanded(
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.symmetric(vertical: 12.sp(context)),
                 decoration: BoxDecoration(
                   border: Border(
                     right: i < cells.length - 1
@@ -1069,16 +1105,16 @@ class NumerologyGrid extends StatelessWidget {
                     Text(
                       cells[i].$1,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 11.sp(context),
                         fontWeight: FontWeight.w700,
                         color: cosmic.textMuted,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.sp(context)),
                     Text(
                       cells[i].$2,
-                      style: const TextStyle(
-                        fontSize: 20,
+                      style: TextStyle(
+                        fontSize: 20.sp(context),
                         fontWeight: FontWeight.w700,
                         color: AppColors.primary,
                       ),
@@ -1119,16 +1155,16 @@ class TemplatesSection extends StatelessWidget {
       title: 'Templates',
       children: [
         const FieldLabel('Front Cover Layout'),
-        const SizedBox(height: 4),
+        SizedBox(height: 4.sp(context)),
         TemplateGallery(
           count: frontCoverCount,
           selected: frontCoverSelected,
           onSelected: onFrontCoverSelected,
           aspectRatio: 3 / 4,
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 18.sp(context)),
         const FieldLabel('Border Layout'),
-        const SizedBox(height: 4),
+        SizedBox(height: 4.sp(context)),
         TemplateGallery(
           count: borderCount,
           selected: borderSelected,
@@ -1136,7 +1172,7 @@ class TemplatesSection extends StatelessWidget {
           aspectRatio: 2 / 3,
           bordered: true,
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8.sp(context)),
       ],
     );
   }
@@ -1162,7 +1198,7 @@ class TemplateGallery extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const height = 150.0;
+    final height = 150.0.sp(context);
     final width = height * aspectRatio;
 
     return SizedBox(
@@ -1170,9 +1206,9 @@ class TemplateGallery extends StatelessWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: EdgeInsets.symmetric(vertical: 4.sp(context)),
         itemCount: count,
-        separatorBuilder: (context, index) => const SizedBox(width: 12),
+        separatorBuilder: (context, index) => SizedBox(width: 12.sp(context)),
         itemBuilder: (context, i) {
           final isSelected = i == selected;
           return GestureDetector(
@@ -1198,7 +1234,7 @@ class TemplateGallery extends StatelessWidget {
                 children: [
                   if (bordered)
                     Padding(
-                      padding: const EdgeInsets.all(10),
+                      padding: EdgeInsets.all(10.sp(context)),
                       child: Container(
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.85),
@@ -1207,25 +1243,25 @@ class TemplateGallery extends StatelessWidget {
                       ),
                     ),
                   Positioned(
-                    left: 8,
-                    top: 6,
+                    left: 8.sp(context),
+                    top: 6.sp(context),
                     child: Text(
                       '${i + 1}',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.sp(context),
                         fontWeight: FontWeight.w700,
                         color: Colors.white.withValues(alpha: 0.9),
                       ),
                     ),
                   ),
                   if (isSelected)
-                    const Positioned(
-                      right: 6,
-                      bottom: 6,
+                    Positioned(
+                      right: 6.sp(context),
+                      bottom: 6.sp(context),
                       child: CircleAvatar(
-                        radius: 11,
+                        radius: 11.sp(context),
                         backgroundColor: AppColors.primary,
-                        child: Icon(Icons.check, size: 14, color: Colors.white),
+                        child: Icon(Icons.check, size: 14.sp(context), color: Colors.white),
                       ),
                     ),
                 ],

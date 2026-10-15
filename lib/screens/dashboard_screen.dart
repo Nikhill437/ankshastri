@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/dashboard_data.dart';
@@ -60,20 +61,25 @@ class _Content extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sidePadding = context.responsive(
+      mobile: 18.0,
+      tablet: 32.0,
+      desktop: 64.0,
+    );
     return RefreshIndicator(
       color: AppColors.primary,
       onRefresh: vm.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+        padding: EdgeInsets.fromLTRB(sidePadding, 8.sp(context), sidePadding, 32.sp(context)),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           Entrance(child: _Header(initials: vm.initials)),
-          const SizedBox(height: 20),
+          SizedBox(height: 20.sp(context)),
           Entrance(
             delay: const Duration(milliseconds: 120),
             child: _Calculators(items: vm.calculators),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18.sp(context)),
           // if (vm.allReports != null)
           //   Padding(
           //     padding: const EdgeInsets.only(bottom: 16),
@@ -84,7 +90,7 @@ class _Content extends StatelessWidget {
           //   ),
           ...vm.reports.asMap().entries.map(
             (e) => Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: EdgeInsets.only(bottom: 16.sp(context)),
               child: Entrance(
                 delay: Duration(milliseconds: 180 + e.key * 70),
                 child: _reportCard(context, vm, e.value),
@@ -185,10 +191,10 @@ class _Header extends StatelessWidget {
               ShaderMask(
                 shaderCallback: (r) =>
                     AppColors.primaryGradient.createShader(r),
-                child: const Text(
+                child: Text(
                   'Ankshastry',
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: 20.sp(context),
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                     letterSpacing: 1.2,
@@ -198,7 +204,7 @@ class _Header extends StatelessWidget {
               Text(
                 'Numerology · Astrology',
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 10.5.sp(context),
                   color: CosmicTheme.of(context).textMuted,
                 ),
               ),
@@ -228,33 +234,36 @@ class _Calculators extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.calculate_outlined,
                 color: AppColors.primary,
-                size: 18,
+                size: 18.sp(context),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8.sp(context)),
               Text(
                 'Analysis',
                 style: TextStyle(
-                  fontSize: 16,
+                  fontSize: 16.sp(context),
                   fontWeight: FontWeight.w600,
                   color: CosmicTheme.of(context).textPrimary,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              for (final kind in items)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: _CalcTile(kind: kind),
+          SizedBox(height: 16.sp(context)),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final kind in items)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 4.sp(context)),
+                      child: _CalcTile(kind: kind),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -281,7 +290,7 @@ class _CalcTile extends StatelessWidget {
       onTap: () => _open(context, kind),
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: EdgeInsets.symmetric(vertical: 16.sp(context)),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
@@ -295,10 +304,11 @@ class _CalcTile extends StatelessWidget {
           border: Border.all(color: color.withValues(alpha: 0.35)),
         ),
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              height: 42,
-              width: 42,
+              height: 42.sp(context),
+              width: 42.sp(context),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: LinearGradient(
@@ -311,14 +321,14 @@ class _CalcTile extends StatelessWidget {
                   ),
                 ],
               ),
-              child: Icon(icon, color: Colors.white, size: 20),
+              child: Icon(icon, color: Colors.white, size: 20.sp(context)),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10.sp(context)),
             Text(
               kind.label,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 12.sp(context),
                 height: 1.2,
                 fontWeight: FontWeight.w600,
                 color: CosmicTheme.of(context).textPrimary,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/app_user.dart';
@@ -40,13 +41,14 @@ class UserFormScreen extends StatelessWidget {
             leadingWidth: 78,
             leading: TextButton(
               onPressed: () => Navigator.of(context).maybePop(),
-              child: Text('Close', style: TextStyle(color: Colors.black)),
+              child: Text('Close', style: TextStyle(color: Colors.black, fontSize: 14.sp(context))),
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: Text(
                 vm.screenTitle,
-                style: const TextStyle(
+                style: TextStyle(
+                  fontSize: 16.sp(context),
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
@@ -57,7 +59,8 @@ class UserFormScreen extends StatelessWidget {
                 onPressed: vm.isBusy ? null : () => _save(context, vm),
                 child: Text(
                   vm.isBusy ? 'Saving…' : 'Save',
-                  style: const TextStyle(
+                  style: TextStyle(
+                    fontSize: 14.sp(context),
                     color: AppColors.primary,
                     fontWeight: FontWeight.w700,
                   ),
@@ -68,34 +71,39 @@ class UserFormScreen extends StatelessWidget {
           body: CosmicBackground(
             child: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                padding: EdgeInsets.fromLTRB(
+                  pageSidePadding(context),
+                  8.sp(context),
+                  pageSidePadding(context),
+                  40.sp(context),
+                ),
                 children: [
                   Entrance(child: _PhotoPicker(vm: vm)),
-                  const SizedBox(height: 18),
+                  SizedBox(height: 18.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 40),
                     child: _MediaSection(vm: vm),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 50),
                     child: _RegistrationSection(vm: vm),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 100),
                     child: _ContactSection(vm: vm),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 150),
                     child: _LocationSection(vm: vm),
                   ),
                   if (vm.hasError) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.sp(context)),
                     FormErrorText(vm.errorMessage ?? 'Could not save.'),
                   ],
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22.sp(context)),
                   GradientButton(
                     label: vm.isBusy
                         ? 'Saving…'
@@ -170,9 +178,9 @@ class _RegistrationSection extends StatelessWidget {
           inactiveSubtitle: 'Inactive — suspended',
         ),
         if (vm.isLoadingRoles)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Center(
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8.sp(context)),
+            child: const Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             ),
           )
@@ -188,7 +196,7 @@ class _RegistrationSection extends StatelessWidget {
           ),
         if (vm.rolesError != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.only(bottom: 8.sp(context)),
             child: FormErrorText(vm.rolesError!),
           ),
         AppDropdownField<CompanyOption>(
@@ -318,7 +326,7 @@ class _PhoneField extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -327,7 +335,7 @@ class _PhoneField extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
-                width: 92,
+                width: 92.sp(context),
                 child: DropdownButtonFormField<String>(
                   initialValue: ext,
                   decoration: appFieldDecoration(context),
@@ -337,9 +345,9 @@ class _PhoneField extends StatelessWidget {
                   icon: Icon(
                     Icons.keyboard_arrow_down,
                     color: cosmic.textMuted,
-                    size: 18,
+                    size: 18.sp(context),
                   ),
-                  style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5),
+                  style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5.sp(context)),
                   items: [
                     for (final code in UserFormViewModel.dialCodes)
                       DropdownMenuItem(value: code, child: Text(code)),
@@ -347,14 +355,14 @@ class _PhoneField extends StatelessWidget {
                   onChanged: (v) => onExtChanged(v ?? ext),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10.sp(context)),
               Expanded(
                 child: TextFormField(
                   initialValue: number,
                   onChanged: onNumberChanged,
                   keyboardType: TextInputType.phone,
                   cursorColor: AppColors.primary,
-                  style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+                  style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
                   decoration: appFieldDecoration(context, hint: 'Number'),
                 ),
               ),
@@ -380,8 +388,8 @@ class _PhotoPicker extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             Container(
-              width: 108,
-              height: 108,
+              width: 108.sp(context),
+              height: 108.sp(context),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: photo == null ? AppColors.avatarGradient : null,
@@ -393,10 +401,10 @@ class _PhotoPicker extends StatelessWidget {
                       ),
               ),
               child: photo == null
-                  ? const Icon(
+                  ? Icon(
                       Icons.photo_camera_outlined,
                       color: Colors.white,
-                      size: 34,
+                      size: 34.sp(context),
                     )
                   : null,
             ),
@@ -404,7 +412,7 @@ class _PhotoPicker extends StatelessWidget {
               right: -2,
               top: -2,
               child: Container(
-                padding: const EdgeInsets.all(7),
+                padding: EdgeInsets.all(7.sp(context)),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white,
@@ -412,9 +420,9 @@ class _PhotoPicker extends StatelessWidget {
                     color: AppColors.primary.withValues(alpha: 0.3),
                   ),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.edit,
-                  size: 15,
+                  size: 15.sp(context),
                   color: AppColors.primary,
                 ),
               ),
@@ -446,7 +454,7 @@ class _MediaSection extends StatelessWidget {
                 onTap: vm.pickLogo,
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12.sp(context)),
             Expanded(
               flex: 2,
               child: _ImageTile(
@@ -458,7 +466,7 @@ class _MediaSection extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8.sp(context)),
       ],
     );
   }
@@ -481,7 +489,7 @@ class _ImageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -507,7 +515,7 @@ class _ImageTile extends StatelessWidget {
                         child: Icon(
                           Icons.add_photo_alternate_outlined,
                           color: cosmic.textMuted,
-                          size: 26,
+                          size: 26.sp(context),
                         ),
                       )
                     : null,

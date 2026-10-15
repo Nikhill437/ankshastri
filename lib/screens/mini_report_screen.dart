@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/mini_report.dart';
@@ -82,8 +83,10 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: Text(
                 isEditing ? 'Edit Mini Report' : 'Mini Report',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                style: TextStyle(
+                    fontSize: 16.sp(context),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white),
               ),
             ),
             actions: [
@@ -94,8 +97,10 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                     vm.isBusy
                         ? (isEditing ? 'Saving…' : 'Creating…')
                         : (isEditing ? 'Save' : 'Create'),
-                    style: const TextStyle(
-                        color: AppColors.primary, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                        fontSize: 14.sp(context),
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -109,10 +114,15 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                     )
                   : ListView(
                 key: ValueKey(vm.isLoaded),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                padding: EdgeInsets.fromLTRB(
+                  pageSidePadding(context),
+                  8.sp(context),
+                  pageSidePadding(context),
+                  40.sp(context),
+                ),
                 children: [
                   Entrance(child: _BasicInfoSection(vm: vm, fieldKeys: _fieldKeys)),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 60),
                     child: RepeatableSection(
@@ -129,7 +139,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 100),
                     child: RepeatableSection(
@@ -141,7 +151,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                       onRemove: vm.removeBusinessName,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 140),
                     child: RepeatableSection(
@@ -159,7 +169,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                           : null,
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 180),
                     child: TemplatesSection(
@@ -173,11 +183,11 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                     ),
                   ),
                   if (vm.hasError && vm.erroredField == null) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.sp(context)),
                     FormErrorText(vm.errorMessage ??
                         (isEditing ? 'Could not save.' : 'Could not create.')),
                   ],
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22.sp(context)),
                   GradientButton(
                     label: vm.isBusy
                         ? (isEditing ? 'Saving…' : 'Creating…')
@@ -308,7 +318,7 @@ class _BasicInfoSection extends StatelessWidget {
           lastSelectableDate: _yesterday(),
         ),
         NumerologyGrid(values: vm.numerology),
-        const SizedBox(height: 10),
+        SizedBox(height: 10.sp(context)),
       ],
     );
   }

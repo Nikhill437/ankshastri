@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:html/parser.dart' as html_parser;
+import 'package:respix/respix.dart';
 
 import '../data/models/analysis_prediction.dart';
 import '../theme/app_theme.dart';
@@ -46,16 +47,16 @@ class AnalysisResultCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                height: 40,
-                width: 40,
+                height: 40.sp(context),
+                width: 40.sp(context),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   gradient: AppColors.primaryGradient,
                 ),
-                child: const Icon(Icons.auto_awesome,
-                    color: Colors.white, size: 19),
+                child: Icon(Icons.auto_awesome,
+                    color: Colors.white, size: 19.sp(context)),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.sp(context)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,34 +64,34 @@ class AnalysisResultCard extends StatelessWidget {
                     Text(
                       'Analysis Complete',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: 15.sp(context),
                         fontWeight: FontWeight.w700,
                         color: cosmic.textPrimary,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2.sp(context)),
                     Text(
                       'Numerology insight for "$inputValue"',
-                      style: TextStyle(fontSize: 11.5, color: cosmic.textMuted),
+                      style: TextStyle(fontSize: 11.5.sp(context), color: cosmic.textMuted),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18.sp(context)),
           Row(
             children: [
               Expanded(child: _StatTile(label: 'Score', value: '$score')),
-              const SizedBox(width: 10),
+              SizedBox(width: 10.sp(context)),
               Expanded(
                   child: _StatTile(label: 'Value', value: prediction.value)),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18.sp(context)),
           if (prediction.text.trim().isNotEmpty)
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(14.sp(context)),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
                 color: AppColors.primary.withValues(alpha: 0.05),
@@ -102,7 +103,7 @@ class AnalysisResultCard extends StatelessWidget {
                   'body': Style(
                     margin: Margins.zero,
                     padding: HtmlPaddings.zero,
-                    fontSize: FontSize(13.5),
+                    fontSize: FontSize(13.5.sp(context)),
                     color: cosmic.textPrimary,
                     lineHeight: const LineHeight(1.7),
                   ),
@@ -113,7 +114,7 @@ class AnalysisResultCard extends StatelessWidget {
           else
             Text(
               'No insight text was returned for this score.',
-              style: TextStyle(fontSize: 12.5, color: cosmic.textMuted),
+              style: TextStyle(fontSize: 12.5.sp(context), color: cosmic.textMuted),
             ),
         ],
       ),
@@ -130,7 +131,7 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: EdgeInsets.symmetric(vertical: 10.sp(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         color: AppColors.primary.withValues(alpha: 0.06),
@@ -141,17 +142,17 @@ class _StatTile extends StatelessWidget {
           Text(
             label.toUpperCase(),
             style: TextStyle(
-              fontSize: 10,
+              fontSize: 10.sp(context),
               letterSpacing: 1,
               fontWeight: FontWeight.w600,
               color: cosmic.textMuted,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4.sp(context)),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 18,
+            style: TextStyle(
+              fontSize: 18.sp(context),
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
             ),

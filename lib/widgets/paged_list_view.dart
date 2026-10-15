@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 
 import '../theme/app_theme.dart';
 
@@ -89,9 +90,9 @@ class _PagedListViewState extends State<PagedListView> {
           separatorBuilder: widget.separatorBuilder,
           itemBuilder: (context, i) {
             if (i >= widget.itemCount) {
-              return const Padding(
-                padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(
+              return Padding(
+                padding: EdgeInsets.symmetric(vertical: 20.sp(context)),
+                child: const Center(
                   child: CircularProgressIndicator(color: AppColors.primary),
                 ),
               );

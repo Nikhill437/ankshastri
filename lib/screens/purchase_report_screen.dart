@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/purchase_record.dart';
@@ -23,7 +24,8 @@ class PurchaseScreen extends StatelessWidget {
     ('User ID', 90),
   ];
 
-  double get _tableWidth => _columns.fold(0.0, (sum, c) => sum + c.$2);
+  double _tableWidth(BuildContext context) =>
+      _columns.fold(0.0, (sum, c) => sum + c.$2.sp(context));
 
   @override
   Widget build(BuildContext context) {
@@ -107,22 +109,22 @@ class _Body extends StatelessWidget {
     if (vm.hasError) {
       return Center(
         child: Padding(
-          padding: const EdgeInsets.all(28),
+          padding: EdgeInsets.all(28.sp(context)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_off_rounded,
-                size: 44,
+                size: 44.sp(context),
                 color: AppColors.primary,
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12.sp(context)),
               Text(
                 vm.errorMessage ?? 'Could not load purchases.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: cosmic.textMuted),
+                style: TextStyle(fontSize: 13.sp(context), color: cosmic.textMuted),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.sp(context)),
               GradientButton(
                 label: 'Retry',
                 expand: false,
@@ -146,9 +148,9 @@ class _Body extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: SizedBox(
-        width: screen._tableWidth + 24,
+        width: screen._tableWidth(context) + 24.sp(context),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(horizontal: 12.sp(context)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -156,7 +158,7 @@ class _Body extends StatelessWidget {
               Divider(height: 1, color: cosmic.cardStroke),
               Expanded(
                 child: PagedListView(
-                  padding: const EdgeInsets.only(bottom: 96),
+                  padding: EdgeInsets.only(bottom: 96.sp(context)),
                   itemCount: vm.purchases.length,
                   hasMore: vm.hasMore,
                   isLoadingMore: vm.isLoadingMore,
@@ -186,16 +188,16 @@ class _HeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+      padding: EdgeInsets.symmetric(vertical: 16.sp(context)),
       child: Row(
         children: [
           for (final col in columns)
             SizedBox(
-              width: col.$2,
+              width: col.$2.sp(context),
               child: Text(
                 col.$1,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 14.sp(context),
                   fontWeight: FontWeight.w700,
                   color: cosmic.textPrimary,
                 ),
@@ -221,15 +223,15 @@ class _DataRow extends StatelessWidget {
       '${record.userId}',
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 18),
+      padding: EdgeInsets.symmetric(vertical: 18.sp(context)),
       child: Row(
         children: [
           for (var i = 0; i < columns.length; i++)
             SizedBox(
-              width: columns[i].$2,
+              width: columns[i].$2.sp(context),
               child: Text(
                 cells[i],
-                style: TextStyle(fontSize: 13.5, color: Colors.black),
+                style: TextStyle(fontSize: 13.5.sp(context), color: Colors.black),
               ),
             ),
         ],

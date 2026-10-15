@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 
@@ -43,14 +44,14 @@ class GradientButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, size: 18, color: fg),
-          const SizedBox(width: 8),
+          Icon(icon, size: 18.sp(context), color: fg),
+          SizedBox(width: 8.sp(context)),
         ],
         Text(
           label,
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            fontSize: 14,
+            fontSize: 14.sp(context),
             color: fg,
             letterSpacing: 0.3,
           ),
@@ -87,7 +88,11 @@ class GradientButton extends StatelessWidget {
         child: InkWell(
           onTap: onPressed,
           borderRadius: radius,
-          child: SizedBox(height: height,width: width, child: Center(child: content)),
+          child: SizedBox(
+            height: height.sp(context),
+            width: width?.sp(context),
+            child: Center(child: content),
+          ),
         ),
       ),
     );

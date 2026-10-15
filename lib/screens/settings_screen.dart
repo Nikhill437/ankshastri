@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/user_profile.dart';
@@ -8,6 +9,7 @@ import '../viewmodels/settings_view_model.dart';
 import '../widgets/cosmic_avatar.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
+import '../widgets/form_kit.dart' show pageSidePadding;
 import '../widgets/glass_card.dart';
 import '../widgets/gradient_button.dart';
 import 'login_screen.dart';
@@ -29,10 +31,12 @@ class SettingsScreen extends StatelessWidget {
           appBar: AppBar(
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
+              child: Text(
                 'Settings',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                    fontSize: 16.sp(context),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white),
               ),
             ),
           ),
@@ -62,10 +66,15 @@ class _Content extends StatelessWidget {
         const UserProfile(name: '', organization: '');
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
+      padding: EdgeInsets.fromLTRB(
+        pageSidePadding(context),
+        12.sp(context),
+        pageSidePadding(context),
+        32.sp(context),
+      ),
       children: [
         Entrance(child: _ProfileHeader(profile: profile)),
-        const SizedBox(height: 24),
+        SizedBox(height: 24.sp(context)),
         // Entrance(
         //   delay: const Duration(milliseconds: 80),
         //   child: const _SectionLabel('Account'),
@@ -92,7 +101,7 @@ class _Content extends StatelessWidget {
           delay: const Duration(milliseconds: 200),
           child: const _SectionLabel('Session'),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.sp(context)),
         Entrance(
           delay: const Duration(milliseconds: 260),
           child: GradientButton(
@@ -134,27 +143,27 @@ class _ProfileHeader extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     return GlassCard(
       glowColor: AppColors.primary,
-      padding: const EdgeInsets.symmetric(vertical: 26),
+      padding: EdgeInsets.symmetric(vertical: 26.sp(context)),
       child: Column(
         children: [
           CosmicAvatar(
             initials: profile.initials == '?' ? 'KM' : profile.initials,
-            size: 88,
+            size: 88.sp(context),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.sp(context)),
           Text(
             profile.name,
             style: TextStyle(
-              fontSize: 19,
+              fontSize: 19.sp(context),
               fontWeight: FontWeight.w700,
               color: cosmic.textPrimary,
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4.sp(context)),
           Text(
             profile.organization,
             style: TextStyle(
-              fontSize: 13,
+              fontSize: 13.sp(context),
               color: AppColors.magenta.withValues(alpha: 0.9),
             ),
           ),
@@ -181,11 +190,11 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: EdgeInsets.only(left: 4.sp(context)),
       child: Text(
         text.toUpperCase(),
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 11.sp(context),
           letterSpacing: 1.6,
           fontWeight: FontWeight.w600,
           color: Colors.black,
@@ -235,16 +244,16 @@ class _SectionLabel extends StatelessWidget {
 //   }
 // }
 
-class _RowDivider extends StatelessWidget {
-  const _RowDivider();
+// class _RowDivider extends StatelessWidget {
+//   const _RowDivider();
 
-  @override
-  Widget build(BuildContext context) {
-    return Divider(
-      height: 1,
-      indent: 18,
-      endIndent: 18,
-      color: AppColors.magenta.withValues(alpha: 0.12),
-    );
-  }
-}
+//   @override
+//   Widget build(BuildContext context) {
+//     return Divider(
+//       height: 1,
+//       indent: 18,
+//       endIndent: 18,
+//       color: AppColors.magenta.withValues(alpha: 0.12),
+//     );
+//   }
+// }

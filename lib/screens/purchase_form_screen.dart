@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/app_user.dart';
@@ -38,9 +39,10 @@ class PurchaseFormScreen extends StatelessWidget {
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
+              child: Text(
                 'New Report Purchase',
                 style: TextStyle(
+                  fontSize: 16.sp(context),
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
@@ -50,19 +52,24 @@ class PurchaseFormScreen extends StatelessWidget {
           body: CosmicBackground(
             child: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                padding: EdgeInsets.fromLTRB(
+                  pageSidePadding(context),
+                  8.sp(context),
+                  pageSidePadding(context),
+                  40.sp(context),
+                ),
                 children: [
                   Entrance(child: _DetailsSection(vm: vm)),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.sp(context)),
                   Entrance(
                     delay: const Duration(milliseconds: 60),
                     child: _ReportsSection(vm: vm),
                   ),
                   if (vm.hasError) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.sp(context)),
                     FormErrorText(vm.errorMessage ?? 'Could not save.'),
                   ],
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22.sp(context)),
                   GradientButton(
                     label: vm.isBusy ? 'Saving…' : 'Save',
                     icon: Icons.check_rounded,
@@ -106,9 +113,9 @@ class _DetailsSection extends StatelessWidget {
           onChanged: vm.setDate,
         ),
         if (vm.isLoadingStudents)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 8),
-            child: Center(
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8.sp(context)),
+            child: const Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             ),
           )
@@ -124,7 +131,7 @@ class _DetailsSection extends StatelessWidget {
           ),
         if (vm.studentsError != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: EdgeInsets.only(bottom: 8.sp(context)),
             child: FormErrorText(vm.studentsError!),
           ),
       ],
@@ -143,7 +150,7 @@ class _ReadOnlyField extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -152,7 +159,7 @@ class _ReadOnlyField extends StatelessWidget {
             decoration: appFieldDecoration(context),
             child: Text(
               value,
-              style: GoogleFonts.poppins(fontSize: 14, color: cosmic.textMuted),
+              style: GoogleFonts.poppins(fontSize: 14.sp(context), color: cosmic.textMuted),
             ),
           ),
         ],
@@ -173,7 +180,7 @@ class _ReportsSection extends StatelessWidget {
       children: [
         for (var i = 0; i < vm.items.length; i++)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: EdgeInsets.only(bottom: 10.sp(context)),
             child: _ReportItemTile(
               item: vm.items[i],
               onEdit: () => _openAddReportSheet(context, vm, editIndex: i),
@@ -182,14 +189,14 @@ class _ReportsSection extends StatelessWidget {
           ),
         if (vm.items.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: EdgeInsets.only(bottom: 10.sp(context)),
             child: Text(
               'No reports added yet.',
-              style: TextStyle(fontSize: 12.5, color: cosmic.textMuted),
+              style: TextStyle(fontSize: 12.5.sp(context), color: cosmic.textMuted),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: EdgeInsets.only(bottom: 8.sp(context)),
           child: GradientButton(
             label: 'Add Report',
             icon: Icons.add,
@@ -237,7 +244,8 @@ class _ReportItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: EdgeInsets.symmetric(
+          horizontal: 14.sp(context), vertical: 10.sp(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: cosmic.cardStroke),
@@ -251,15 +259,15 @@ class _ReportItemTile extends StatelessWidget {
                 Text(
                   item.kind.label,
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: 14.sp(context),
                     fontWeight: FontWeight.w600,
                     color: cosmic.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.sp(context)),
                 Text(
                   'Qty: ${item.quantity}',
-                  style: TextStyle(fontSize: 12, color: cosmic.textMuted),
+                  style: TextStyle(fontSize: 12.sp(context), color: cosmic.textMuted),
                 ),
               ],
             ),
@@ -268,9 +276,9 @@ class _ReportItemTile extends StatelessWidget {
             onPressed: onEdit,
             visualDensity: VisualDensity.compact,
             tooltip: 'Edit',
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
-              size: 18,
+              size: 18.sp(context),
               color: AppColors.primary,
             ),
           ),
@@ -278,10 +286,10 @@ class _ReportItemTile extends StatelessWidget {
             onPressed: onDelete,
             visualDensity: VisualDensity.compact,
             tooltip: 'Delete',
-            icon: const Icon(
+            icon: Icon(
               Icons.delete_outline,
-              size: 18,
-              color: Color(0xFFE0567B),
+              size: 18.sp(context),
+              color: const Color(0xFFE0567B),
             ),
           ),
         ],
@@ -317,10 +325,10 @@ class _AddReportItemSheetState extends State<_AddReportItemSheet> {
 
     return Padding(
       padding: EdgeInsets.only(
-        left: 16,
-        right: 16,
-        top: 8,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+        left: 16.sp(context),
+        right: 16.sp(context),
+        top: 8.sp(context),
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16.sp(context),
       ),
       child: GlassCard(
         blur: 22,
@@ -330,9 +338,9 @@ class _AddReportItemSheetState extends State<_AddReportItemSheet> {
           children: [
             Center(
               child: Container(
-                width: 40,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 16),
+                width: 40.sp(context),
+                height: 4.sp(context),
+                margin: EdgeInsets.only(bottom: 16.sp(context)),
                 decoration: BoxDecoration(
                   color: cosmic.cardStroke,
                   borderRadius: BorderRadius.circular(2),
@@ -342,12 +350,12 @@ class _AddReportItemSheetState extends State<_AddReportItemSheet> {
             Text(
               isEditing ? 'Edit report' : 'Add report',
               style: TextStyle(
-                fontSize: 17,
+                fontSize: 17.sp(context),
                 fontWeight: FontWeight.w700,
                 color: Colors.black,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: 16.sp(context)),
             AppDropdownField<ReportKind>(
               label: 'Select Type',
               hint: 'Select report type',
@@ -365,9 +373,9 @@ class _AddReportItemSheetState extends State<_AddReportItemSheet> {
               onChanged: (v) => setState(() => _quantity = v),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 4),
+              SizedBox(height: 4.sp(context)),
               FormErrorText(_error!),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.sp(context)),
             ],
             GradientButton(
               label: isEditing ? 'Update' : 'Add',

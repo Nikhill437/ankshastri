@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../theme/app_theme.dart';
@@ -29,35 +30,40 @@ class LoginScreen extends StatelessWidget {
               child: Center(
                 child: ListView(
                   shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(22, 32, 22, 32),
+                  padding: EdgeInsets.fromLTRB(
+                    22.sp(context),
+                    32.sp(context),
+                    22.sp(context),
+                    32.sp(context),
+                  ),
                   children: [
                     const Entrance(child: _LogoPlate()),
-                    const SizedBox(height: 26),
+                    SizedBox(height: 26.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 60),
                       child: Text(
                         'Welcome back',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 22.sp(context),
                           fontWeight: FontWeight.w700,
                           color: CosmicTheme.of(context).textPrimary,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 90),
                       child: Text(
                         'Sign in to continue',
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 12.5,
-                          color: CosmicTheme.of(context).textMuted,
+                          fontSize: 12.5.sp(context),
+                          color: Colors.black87,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 130),
                       child: _LoginCard(vm: vm),
@@ -92,10 +98,10 @@ class _LoginCard extends StatelessWidget {
             textInputAction: TextInputAction.next,
             enabled: !vm.isBusy,
             cursorColor: AppColors.primary,
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+            style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
             decoration: appFieldDecoration(context, hint: 'Enter your email or username'),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16.sp(context)),
           const FieldLabel('Password', required: true),
           TextField(
             onChanged: vm.setPassword,
@@ -104,7 +110,7 @@ class _LoginCard extends StatelessWidget {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(context),
             cursorColor: AppColors.primary,
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+            style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
             decoration: appFieldDecoration(context, hint: 'Enter your password').copyWith(
               suffixIcon: IconButton(
                 onPressed: vm.toggleObscurePassword,
@@ -112,17 +118,17 @@ class _LoginCard extends StatelessWidget {
                   vm.obscurePassword
                       ? Icons.visibility_outlined
                       : Icons.visibility_off_outlined,
-                  size: 19,
+                  size: 19.sp(context),
                   color: cosmic.textMuted,
                 ),
               ),
             ),
           ),
           if (vm.hasError) ...[
-            const SizedBox(height: 14),
+            SizedBox(height: 14.sp(context)),
             FormErrorText(vm.errorMessage ?? 'Login failed.'),
           ],
-          const SizedBox(height: 22),
+          SizedBox(height: 22.sp(context)),
           GradientButton(
             label: vm.isBusy ? 'Signing in…' : 'Sign in',
             icon: Icons.login,
@@ -150,25 +156,10 @@ class _LogoPlate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: AppColors.primary.withValues(alpha: 0.18)),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: 0.35),
-              blurRadius: 40,
-              spreadRadius: 1,
-            ),
-          ],
-        ),
-        child: Image.asset(
-          'assets/logo/Ankur_Logo.png',
-          width: 170,
-          fit: BoxFit.contain,
-        ),
+      child: Image.asset(
+        'assets/logo/Ankur_Logo.png',
+        width: 170.sp(context),
+        fit: BoxFit.contain,
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../theme/app_theme.dart';
 import 'dashboard_screen.dart';
 import 'report_list_screen.dart';
@@ -89,7 +90,7 @@ class _LiquidNavBar extends StatelessWidget {
             ],
           ),
           child: SizedBox(
-            height: 64,
+            height: 64.sp(context),
             child: Stack(
               children: [
                 // Glossy diagonal sheen — the "liquid" highlight across the glass.
@@ -109,7 +110,8 @@ class _LiquidNavBar extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 10.sp(context), vertical: 8.sp(context)),
                   child: Stack(
                     children: [
                       AnimatedAlign(
@@ -190,12 +192,12 @@ class _NavItem extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(selected ? item.filled : item.outlined,
-                  size: 22, color: color),
-              const SizedBox(height: 3),
+                  size: 22.sp(context), color: color),
+              SizedBox(height: 3.sp(context)),
               Text(
                 item.label,
                 style: TextStyle(
-                  fontSize: 10.5,
+                  fontSize: 10.5.sp(context),
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                   color: color,
                 ),

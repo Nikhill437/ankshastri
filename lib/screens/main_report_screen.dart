@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/case_paper.dart' show CasePaperSearchResult;
@@ -13,6 +14,7 @@ import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
 import '../widgets/form_kit.dart';
 import '../widgets/gradient_button.dart';
+import '../widgets/pdf_zoom.dart';
 
 /// Generate Reports › Main Report. The platform's most detailed report form.
 /// Pops with the created/updated report, or `null` if the user backs out.
@@ -59,8 +61,10 @@ class _MainReportScreenState extends State<MainReportScreen> {
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: Text(
                 isEditing ? 'Edit Main Report' : 'Main Report',
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                style: TextStyle(
+                    fontSize: 16.sp(context),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white),
               ),
             ),
             actions: [
@@ -69,8 +73,10 @@ class _MainReportScreenState extends State<MainReportScreen> {
                   onPressed: vm.isBusy ? null : () => _create(context, vm),
                   child: Text(
                     vm.isBusy ? 'Saving…' : 'Save',
-                    style: const TextStyle(
-                        color: AppColors.primary, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                        fontSize: 14.sp(context),
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w700),
                   ),
                 ),
             ],
@@ -84,7 +90,12 @@ class _MainReportScreenState extends State<MainReportScreen> {
                     )
                   : ListView(
                 key: ValueKey(vm.isLoaded),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                padding: EdgeInsets.fromLTRB(
+                  pageSidePadding(context),
+                  8.sp(context),
+                  pageSidePadding(context),
+                  40.sp(context),
+                ),
                 children: [
                   _entrance(0, _CasePaperSection(vm: vm, fieldKeys: _fieldKeys)),
                   _entrance(1, _NameSynSection(vm: vm)),
@@ -108,10 +119,10 @@ class _MainReportScreenState extends State<MainReportScreen> {
                     ),
                   ),
                   if (vm.hasError && vm.erroredField == null) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.sp(context)),
                     FormErrorText(vm.errorMessage ?? 'Could not save.'),
                   ],
-                  const SizedBox(height: 22),
+                  SizedBox(height: 22.sp(context)),
                   GradientButton(
                     label: vm.isBusy
                         ? 'Saving…'
@@ -131,7 +142,7 @@ class _MainReportScreenState extends State<MainReportScreen> {
   }
 
   Widget _entrance(int i, Widget child) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: EdgeInsets.only(bottom: 14.sp(context)),
         child: Entrance(
           delay: Duration(milliseconds: 40 * i),
           child: child,
@@ -196,19 +207,19 @@ class _CasePaperSection extends StatelessWidget {
           errorText: errorFor('linkedCasePaper'),
         ),
         if (vm.isLoadingLinkedCasePaper)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 16),
+          Padding(
+            padding: EdgeInsets.only(bottom: 16.sp(context)),
             child: Row(
               children: [
                 SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  width: 14.sp(context),
+                  height: 14.sp(context),
+                  child: const CircularProgressIndicator(strokeWidth: 2),
                 ),
-                SizedBox(width: 8),
+                SizedBox(width: 8.sp(context)),
                 Text(
                   'Loading case paper details…',
-                  style: TextStyle(fontSize: 12.5),
+                  style: TextStyle(fontSize: 12.5.sp(context)),
                 ),
               ],
             ),
@@ -265,32 +276,123 @@ class _InlinePdfPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Container(
-        height: 420,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: cosmic.cardStroke),
-        ),
-        child: PdfPreview(
-          key: previewKey,
-          build: builder,
-          canChangeOrientation: false,
-          canChangePageFormat: false,
-          canDebug: false,
-          useActions: false,
-          loadingWidget: const Center(
-            child: CircularProgressIndicator(color: AppColors.primary),
-          ),
-          onError: (context, error) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                '$errorLabel\n$error',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.black87, fontSize: 12.5),
+      padding: EdgeInsets.only(bottom: 16.sp(context)),
+      child: Stack(
+        children: [
+          Container(
+            height: 420.sp(context),
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: cosmic.cardStroke),
+            ),
+            child: PdfPreview.builder(
+              key: previewKey,
+              build: builder,
+              canChangeOrientation: false,
+              canChangePageFormat: false,
+              canDebug: false,
+              useActions: false,
+              pagesBuilder: zoomablePdfPages,
+              loadingWidget: const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
               ),
+              onError: (context, error) => Center(
+                child: Padding(
+                  padding: EdgeInsets.all(16.sp(context)),
+                  child: Text(
+                    '$errorLabel\n$error',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black87, fontSize: 12.5.sp(context)),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 8.sp(context),
+            bottom: 8.sp(context),
+            child: Material(
+              color: Colors.black.withValues(alpha: 0.55),
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => _openFullScreen(context),
+                child: Padding(
+                  padding: EdgeInsets.all(8.sp(context)),
+                  child: Icon(
+                    Icons.zoom_in,
+                    size: 18.sp(context),
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openFullScreen(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _FullScreenPdfPreview(
+          builder: builder,
+          errorLabel: errorLabel,
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen version of [_InlinePdfPreview], pushed when the user taps the
+/// zoom hint — gives the PdfPreview widget's built-in double-tap-to-zoom
+/// gesture a full viewport to work with, instead of the form's fixed-height
+/// preview box.
+class _FullScreenPdfPreview extends StatelessWidget {
+  const _FullScreenPdfPreview({required this.builder, required this.errorLabel});
+
+  final Future<Uint8List> Function(dynamic format) builder;
+  final String errorLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        leading: IconButton(
+          icon: const Icon(Icons.close, color: Colors.black),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: Text(
+          'Case Paper',
+          style: TextStyle(
+            fontSize: 16.sp(context),
+            fontWeight: FontWeight.w700,
+            color: Colors.black,
+          ),
+        ),
+      ),
+      body: PdfPreview.builder(
+        build: builder,
+        canChangeOrientation: false,
+        canChangePageFormat: false,
+        canDebug: false,
+        allowPrinting: false,
+        allowSharing: false,
+        pagesBuilder: zoomablePdfPages,
+        loadingWidget: const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+        onError: (context, error) => Center(
+          child: Padding(
+            padding: EdgeInsets.all(16.sp(context)),
+            child: Text(
+              '$errorLabel\n$error',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.black87, fontSize: 12.5.sp(context)),
             ),
           ),
         ),
@@ -314,8 +416,8 @@ class _NameSynSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   'Name Syn Option ${i + 1}',
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: 14.sp(context),
                     fontWeight: FontWeight.w700,
                     color: AppColors.primary,
                   ),
@@ -324,12 +426,12 @@ class _NameSynSection extends StatelessWidget {
               if (vm.nameSynOptions.length > 1)
                 IconButton(
                   onPressed: () => vm.removeNameSyn(i),
-                  icon: const Icon(Icons.remove_circle_outline,
-                      color: Color(0xFFE0567B), size: 20),
+                  icon: Icon(Icons.remove_circle_outline,
+                      color: const Color(0xFFE0567B), size: 20.sp(context)),
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.sp(context)),
           AppTextField(
             label: 'First Name',
             initialValue: vm.nameSynOptions[i].firstName,
@@ -346,13 +448,13 @@ class _NameSynSection extends StatelessWidget {
             onChanged: (v) => vm.setNameSyn(i, surname: v),
           ),
           const _PlanesTable(),
-          const SizedBox(height: 18),
+          SizedBox(height: 18.sp(context)),
         ],
         Center(
           child: IconButton(
             onPressed: vm.addNameSyn,
-            icon: const Icon(Icons.add_circle,
-                color: Color(0xFF3CCB7F), size: 26),
+            icon: Icon(Icons.add_circle,
+                color: const Color(0xFF3CCB7F), size: 26.sp(context)),
           ),
         ),
       ],
@@ -370,13 +472,14 @@ class _PlanesTable extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     final border = TableBorder.all(color: cosmic.cardStroke);
     final headStyle = TextStyle(
-      fontSize: 11,
+      fontSize: 11.sp(context),
       fontWeight: FontWeight.w700,
       color: cosmic.textMuted,
     );
 
     Widget cell(String text, {TextStyle? style}) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+          padding: EdgeInsets.symmetric(
+              vertical: 10.sp(context), horizontal: 6.sp(context)),
           child: Center(
             child: Text(text, textAlign: TextAlign.center, style: style),
           ),
@@ -384,7 +487,7 @@ class _PlanesTable extends StatelessWidget {
 
     return Column(
       children: [
-        const SizedBox(height: 4),
+        SizedBox(height: 4.sp(context)),
         Table(
           border: border,
           columnWidths: const {0: FlexColumnWidth(1.1)},
@@ -399,7 +502,7 @@ class _PlanesTable extends StatelessWidget {
               TableRow(children: [
                 cell(plane,
                     style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.sp(context),
                         fontWeight: FontWeight.w600,
                         color: cosmic.textPrimary)),
                 cell('—', style: TextStyle(color: cosmic.textMuted)),
@@ -408,7 +511,7 @@ class _PlanesTable extends StatelessWidget {
               ]),
           ],
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8.sp(context)),
         Container(
           width: double.infinity,
           decoration: BoxDecoration(
@@ -418,11 +521,11 @@ class _PlanesTable extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: EdgeInsets.symmetric(vertical: 8.sp(context)),
                 child: Text('Planes Calculations', style: headStyle),
               ),
               Divider(height: 1, color: cosmic.cardStroke),
-              const SizedBox(height: 70),
+              SizedBox(height: 70.sp(context)),
             ],
           ),
         ),

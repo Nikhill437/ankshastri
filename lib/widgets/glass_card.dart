@@ -1,12 +1,13 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../theme/cosmic_theme.dart';
 
 class GlassCard extends StatelessWidget {
   const GlassCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(20),
+    this.padding,
     this.margin = EdgeInsets.zero,
     this.borderRadius = 24,
     this.onTap,
@@ -15,7 +16,7 @@ class GlassCard extends StatelessWidget {
   });
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry margin;
   final double borderRadius;
   final VoidCallback? onTap;
@@ -27,6 +28,7 @@ class GlassCard extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     final radius = BorderRadius.circular(borderRadius);
     final effectiveBlur = blur ?? cosmic.cardBlur;
+    final effectivePadding = padding ?? EdgeInsets.all(20.sp(context));
 
     return Padding(
       padding: margin,
@@ -72,7 +74,7 @@ class GlassCard extends StatelessWidget {
                 child: InkWell(
                   onTap: onTap,
                   borderRadius: radius,
-                  child: Padding(padding: padding, child: child),
+                  child: Padding(padding: effectivePadding, child: child),
                 ),
               ),
             ),

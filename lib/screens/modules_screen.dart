@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/module_entry.dart';
@@ -6,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../viewmodels/modules_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
+import '../widgets/form_kit.dart' show pageSidePadding;
 import '../widgets/menu_item.dart';
 import 'purchase_report_screen.dart';
 import 'report_list_screen.dart';
@@ -29,10 +31,12 @@ class ModulesScreen extends StatelessWidget {
           appBar: AppBar(
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
+              child: Text(
                 'Modules',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                    fontSize: 16.sp(context),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white),
               ),
             ),
           ),
@@ -44,10 +48,15 @@ class ModulesScreen extends StatelessWidget {
                           CircularProgressIndicator(color: AppColors.primary),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(18, 8, 18, 32),
+                      padding: EdgeInsets.fromLTRB(
+                        pageSidePadding(context),
+                        8.sp(context),
+                        pageSidePadding(context),
+                        32.sp(context),
+                      ),
                       itemCount: vm.modules.length,
                       itemBuilder: (context, i) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
+                        padding: EdgeInsets.only(bottom: 12.sp(context)),
                         child: Entrance(
                           delay: Duration(milliseconds: 40 * i),
                           child: _ModuleTile(entry: vm.modules[i]),

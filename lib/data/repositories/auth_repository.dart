@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../core/device/device_id.dart';
 import '../../core/network/api_config.dart';
 import '../../core/storage/token_storage.dart';
 import '../models/auth_session.dart';
@@ -50,9 +51,14 @@ class ApiAuthRepository implements AuthRepository {
     required String password,
   }) async {
     try {
+      final deviceId = await currentDeviceId();
       final response = await dio.post<Map<String, dynamic>>(
         ApiConfig.verifyUser,
-        data: {'validemail': email, 'validPass': password},
+        data: {
+          'validemail': email,
+          'validPass': password,
+          'device_id': deviceId,
+        },
         options: Options(extra: {ApiConfig.skipAuthFlag: true}),
       );
 

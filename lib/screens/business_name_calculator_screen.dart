@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../theme/app_theme.dart';
@@ -32,17 +33,24 @@ class BusinessNameCalculatorScreen extends StatelessWidget {
             ),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
+              child: Text(
                 'Business Name Calculator',
-                style:
-                    TextStyle(fontWeight: FontWeight.w700, color: Colors.white),
+                style: TextStyle(
+                    fontSize: 16.sp(context),
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white),
               ),
             ),
           ),
           body: CosmicBackground(
             child: SafeArea(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+                padding: EdgeInsets.fromLTRB(
+                  pageSidePadding(context),
+                  8.sp(context),
+                  pageSidePadding(context),
+                  40.sp(context),
+                ),
                 children: [
                   Entrance(
                     child: CollapsibleSection(
@@ -57,7 +65,7 @@ class BusinessNameCalculatorScreen extends StatelessWidget {
                         if (vm.hasError) ...[
                           FormErrorText(
                               vm.errorMessage ?? 'Could not calculate.'),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10.sp(context)),
                         ],
                         GradientButton(
                           label: vm.isBusy ? 'Analyzing…' : 'Calculate',
@@ -73,7 +81,7 @@ class BusinessNameCalculatorScreen extends StatelessWidget {
                     ),
                   ),
                   if (vm.prediction != null && vm.score != null) ...[
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 80),
                       child: AnalysisResultCard(

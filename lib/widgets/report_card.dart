@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import 'glass_card.dart';
@@ -47,8 +48,8 @@ class ReportCard extends StatelessWidget {
           Row(
             children: [
               Container(
-                height: 40,
-                width: 40,
+                height: 40.sp(context),
+                width: 40.sp(context),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   gradient: LinearGradient(
@@ -64,14 +65,14 @@ class ReportCard extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Icon(icon, size: 20, color: Colors.white),
+                child: Icon(icon, size: 20.sp(context), color: Colors.white),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.sp(context)),
               Expanded(
                 child: Text(
                   title,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 17.sp(context),
                     fontWeight: FontWeight.w600,
                     color: cosmic.textPrimary,
                   ),
@@ -79,7 +80,7 @@ class ReportCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18.sp(context)),
           Row(
             children: [
               for (final s in stats)
@@ -90,18 +91,18 @@ class ReportCard extends StatelessWidget {
                       Text(
                         s.value,
                         style: TextStyle(
-                          fontSize: 22,
+                          fontSize: 22.sp(context),
                           fontWeight: FontWeight.w700,
                           color: s.highlight
                               ? AppColors.deepGold
                               : cosmic.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2.sp(context)),
                       Text(
                         s.label,
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 11.sp(context),
                           color: cosmic.textMuted,
                         ),
                       ),
@@ -110,7 +111,7 @@ class ReportCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: 18.sp(context)),
           Row(
             children: [
               Expanded(
@@ -120,7 +121,7 @@ class ReportCard extends StatelessWidget {
                   onPressed: onCreate,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12.sp(context)),
               Expanded(
                 child: GradientButton(
                   label: viewLabel,

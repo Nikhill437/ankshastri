@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import 'glass_card.dart';
@@ -42,12 +43,13 @@ class _MenuItemState extends State<MenuItem> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            padding: EdgeInsets.symmetric(
+                horizontal: 18.sp(context), vertical: 16.sp(context)),
             child: Row(
               children: [
                 Container(
-                  height: 38,
-                  width: 38,
+                  height: 38.sp(context),
+                  width: 38.sp(context),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(11),
                     gradient: LinearGradient(
@@ -57,14 +59,14 @@ class _MenuItemState extends State<MenuItem> {
                       ],
                     ),
                   ),
-                  child: Icon(widget.icon, size: 19, color: Colors.white),
+                  child: Icon(widget.icon, size: 19.sp(context), color: Colors.white),
                 ),
-                const SizedBox(width: 14),
+                SizedBox(width: 14.sp(context)),
                 Expanded(
                   child: Text(
                     widget.title,
                     style: TextStyle(
-                      fontSize: 15,
+                      fontSize: 15.sp(context),
                       fontWeight: FontWeight.w500,
                       color: cosmic.textPrimary,
                     ),
@@ -86,7 +88,8 @@ class _MenuItemState extends State<MenuItem> {
             AnimatedCrossFade(
               firstChild: const SizedBox(width: double.infinity),
               secondChild: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                padding: EdgeInsets.fromLTRB(
+                    18.sp(context), 0, 18.sp(context), 12.sp(context)),
                 child: Column(
                   children: [
                     Divider(color: cosmic.cardStroke),
@@ -119,21 +122,22 @@ class MenuSubItem extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+        padding: EdgeInsets.symmetric(
+            vertical: 11.sp(context), horizontal: 4.sp(context)),
         child: Row(
           children: [
-            const Icon(Icons.circle, size: 6, color: AppColors.magenta),
-            const SizedBox(width: 12),
+            Icon(Icons.circle, size: 6.sp(context), color: AppColors.magenta),
+            SizedBox(width: 12.sp(context)),
             Expanded(
               child: Text(
                 title,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 13.5.sp(context),
                   color: cosmic.textMuted,
                 ),
               ),
             ),
-            Icon(Icons.chevron_right, size: 16, color: cosmic.textMuted),
+            Icon(Icons.chevron_right, size: 16.sp(context), color: cosmic.textMuted),
           ],
         ),
       ),

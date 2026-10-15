@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/app_user.dart';
@@ -7,6 +8,7 @@ import '../theme/cosmic_theme.dart';
 import '../viewmodels/user_list_view_model.dart';
 import '../widgets/cosmic_background.dart';
 import '../widgets/entrance.dart';
+import '../widgets/form_kit.dart' show pageSidePadding;
 import '../widgets/glass_card.dart';
 import '../widgets/paged_list_view.dart';
 import 'user_form_screen.dart';
@@ -61,9 +63,10 @@ class UserListScreen extends StatelessWidget {
           appBar: AppBar(
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
-              child: const Text(
+              child: Text(
                 'User List',
                 style: TextStyle(
+                  fontSize: 16.sp(context),
                   fontWeight: FontWeight.w700,
                   color: Colors.white,
                 ),
@@ -84,16 +87,21 @@ class UserListScreen extends StatelessWidget {
           body: CosmicBackground(
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(18, 8, 18, 0),
+                padding: EdgeInsets.fromLTRB(
+                  pageSidePadding(context),
+                  8.sp(context),
+                  pageSidePadding(context),
+                  0,
+                ),
                 child: Column(
                   children: [
                     Entrance(child: _SummaryBar(vm: vm)),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 60),
                       child: _SearchField(onChanged: vm.search),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 110),
                       child: _FilterChips(
@@ -101,7 +109,7 @@ class UserListScreen extends StatelessWidget {
                         onSelected: vm.setFilter,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 150),
                       child: _RoleFilterBar(
@@ -111,7 +119,7 @@ class UserListScreen extends StatelessWidget {
                         onClear: vm.clearFilters,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    SizedBox(height: 4.sp(context)),
                     Expanded(child: _Body(vm: vm)),
                   ],
                 ),
@@ -174,13 +182,13 @@ class _Body extends StatelessWidget {
 
     final users = vm.users;
     return PagedListView(
-      padding: const EdgeInsets.only(top: 6, bottom: 96),
+      padding: EdgeInsets.only(top: 6.sp(context), bottom: 96.sp(context)),
       itemCount: users.length,
       hasMore: vm.hasMore,
       isLoadingMore: vm.isLoadingMore,
       onLoadMore: vm.loadMore,
       onRefresh: vm.refresh,
-      separatorBuilder: (context, index) => const SizedBox(height: 12),
+      separatorBuilder: (context, index) => SizedBox(height: 12.sp(context)),
       itemBuilder: (context, i) {
         final user = users[i];
         return Entrance(
@@ -200,37 +208,37 @@ class _SummaryBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.symmetric(horizontal: 20.sp(context), vertical: 16.sp(context)),
       child: Row(
         children: [
-          _metric(cosmic, '${vm.totalCount}', 'Total users'),
+          _metric(context, cosmic, '${vm.totalCount}', 'Total users'),
           Container(
             width: 1,
-            height: 34,
-            margin: const EdgeInsets.symmetric(horizontal: 18),
+            height: 34.sp(context),
+            margin: EdgeInsets.symmetric(horizontal: 18.sp(context)),
             color: cosmic.cardStroke,
           ),
-          _metric(cosmic, '${vm.activeCount}', 'Active'),
+          _metric(context, cosmic, '${vm.activeCount}', 'Active'),
           const Spacer(),
-          const Icon(Icons.groups_rounded, color: AppColors.primary, size: 26),
+          Icon(Icons.groups_rounded, color: AppColors.primary, size: 26.sp(context)),
         ],
       ),
     );
   }
 
-  Widget _metric(CosmicTheme cosmic, String value, String label) {
+  Widget _metric(BuildContext context, CosmicTheme cosmic, String value, String label) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           value,
           style: TextStyle(
-            fontSize: 20,
+            fontSize: 20.sp(context),
             fontWeight: FontWeight.w700,
             color: cosmic.textPrimary,
           ),
         ),
-        Text(label, style: TextStyle(fontSize: 11, color: cosmic.textMuted)),
+        Text(label, style: TextStyle(fontSize: 11.sp(context), color: cosmic.textMuted)),
       ],
     );
   }
@@ -245,16 +253,16 @@ class _SearchField extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     return TextField(
       onChanged: onChanged,
-      style: TextStyle(color: cosmic.textPrimary, fontSize: 14),
+      style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
       cursorColor: AppColors.primary,
       decoration: InputDecoration(
         isDense: true,
         hintText: 'Search users',
-        hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 14),
-        prefixIcon: Icon(Icons.search, color: cosmic.textMuted, size: 20),
+        hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 14.sp(context)),
+        prefixIcon: Icon(Icons.search, color: cosmic.textMuted, size: 20.sp(context)),
         filled: true,
         fillColor: Colors.white.withValues(alpha: cosmic.isLight ? 0.55 : 0.06),
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        contentPadding: EdgeInsets.symmetric(vertical: 14.sp(context)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: cosmic.cardStroke),
@@ -282,14 +290,14 @@ class _FilterChips extends StatelessWidget {
       children: [
         for (final f in UserFilter.values)
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 8.sp(context)),
             child: GestureDetector(
               onTap: () => onSelected(f),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16.sp(context),
+                  vertical: 8.sp(context),
                 ),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
@@ -308,7 +316,7 @@ class _FilterChips extends StatelessWidget {
                 child: Text(
                   f.label,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: 12.5.sp(context),
                     fontWeight: FontWeight.w600,
                     color: f == selected ? Colors.white : cosmic.textMuted,
                   ),
@@ -330,12 +338,12 @@ class _UserTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
     return GlassCard(
-      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+      padding: EdgeInsets.fromLTRB(16.sp(context), 12.sp(context), 8.sp(context), 12.sp(context)),
       onTap: onEdit,
       child: Row(
         children: [
           _Avatar(initials: user.initials, active: user.isActive),
-          const SizedBox(width: 14),
+          SizedBox(width: 14.sp(context)),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -345,19 +353,19 @@ class _UserTile extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 15,
+                    fontSize: 15.sp(context),
                     fontWeight: FontWeight.w600,
                     color: cosmic.textPrimary,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2.sp(context)),
                 Text(
                   user.email,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5, color: cosmic.textMuted),
+                  style: TextStyle(fontSize: 11.5.sp(context), color: cosmic.textMuted),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: 6.sp(context)),
                 _RoleBadge(role: user.role, active: user.isActive),
               ],
             ),
@@ -366,9 +374,9 @@ class _UserTile extends StatelessWidget {
             onPressed: onEdit,
             visualDensity: VisualDensity.compact,
             tooltip: 'Edit ${user.name}',
-            icon: const Icon(
+            icon: Icon(
               Icons.edit_outlined,
-              size: 19,
+              size: 19.sp(context),
               color: AppColors.primary,
             ),
           ),
@@ -397,12 +405,12 @@ class _RoleFilterBar extends StatelessWidget {
 
     Widget chip(String label, bool active, VoidCallback onTap) {
       return Padding(
-        padding: const EdgeInsets.only(right: 8),
+        padding: EdgeInsets.only(right: 8.sp(context)),
         child: GestureDetector(
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            padding: EdgeInsets.symmetric(horizontal: 14.sp(context), vertical: 7.sp(context)),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               gradient: active ? AppColors.primaryGradient : null,
@@ -416,7 +424,7 @@ class _RoleFilterBar extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 12.sp(context),
                 fontWeight: FontWeight.w600,
                 color: active ? Colors.white : cosmic.textMuted,
               ),
@@ -427,16 +435,16 @@ class _RoleFilterBar extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 34,
+      height: 34.sp(context),
       child: ListView(
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         children: [
           Padding(
-            padding: const EdgeInsets.only(right: 6, top: 6),
+            padding: EdgeInsets.only(right: 6.sp(context), top: 6.sp(context)),
             child: Icon(
               Icons.badge_outlined,
-              size: 15,
+              size: 15.sp(context),
               color: cosmic.textMuted,
             ),
           ),
@@ -458,14 +466,14 @@ class _Avatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 46,
-      height: 46,
+      width: 46.sp(context),
+      height: 46.sp(context),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
-            width: 46,
-            height: 46,
+            width: 46.sp(context),
+            height: 46.sp(context),
             alignment: Alignment.center,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
@@ -473,8 +481,8 @@ class _Avatar extends StatelessWidget {
             ),
             child: Text(
               initials,
-              style: const TextStyle(
-                fontSize: 15,
+              style: TextStyle(
+                fontSize: 15.sp(context),
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
               ),
@@ -484,8 +492,8 @@ class _Avatar extends StatelessWidget {
             right: -1,
             bottom: -1,
             child: Container(
-              width: 13,
-              height: 13,
+              width: 13.sp(context),
+              height: 13.sp(context),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: active
@@ -512,7 +520,7 @@ class _RoleBadge extends StatelessWidget {
         ? AppColors.primary
         : CosmicTheme.of(context).textMuted;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: EdgeInsets.symmetric(horizontal: 10.sp(context), vertical: 5.sp(context)),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
         color: color.withValues(alpha: 0.12),
@@ -521,7 +529,7 @@ class _RoleBadge extends StatelessWidget {
       child: Text(
         role.label,
         style: TextStyle(
-          fontSize: 10.5,
+          fontSize: 10.5.sp(context),
           fontWeight: FontWeight.w600,
           color: color,
         ),
@@ -550,36 +558,36 @@ class _CenteredMessage extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: EdgeInsets.all(32.sp(context)),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 44, color: AppColors.primary),
-            const SizedBox(height: 14),
+            Icon(icon, size: 44.sp(context), color: AppColors.primary),
+            SizedBox(height: 14.sp(context)),
             Text(
               title,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 16.sp(context),
                 fontWeight: FontWeight.w700,
                 color: cosmic.textPrimary,
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6.sp(context)),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: cosmic.textMuted),
+              style: TextStyle(fontSize: 12.5.sp(context), color: cosmic.textMuted),
             ),
             if (actionLabel != null) ...[
-              const SizedBox(height: 18),
+              SizedBox(height: 18.sp(context)),
               TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
                   backgroundColor: AppColors.primary,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 10,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 22.sp(context),
+                    vertical: 10.sp(context),
                   ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
