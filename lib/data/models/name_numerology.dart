@@ -57,3 +57,61 @@ int _reduce(int n) {
   }
   return n;
 }
+
+/// The four "planes of expression" a letter can fall on — Mental, Physical,
+/// Emotional or Intuitional. A letter with no entry here (none exist in this
+/// mapping) contributes to none of them.
+const Map<String, String> planeByLetter = {
+  'A': 'M', 'J': 'M', 'G': 'M', 'N': 'M', 'L': 'M', 'H': 'M', 'P': 'M',
+  'D': 'P', 'M': 'P', 'W': 'P', 'E': 'P',
+  'B': 'E', 'I': 'E', 'O': 'E', 'R': 'E', 'S': 'E', 'X': 'E', 'T': 'E', 'Z': 'E',
+  'Q': 'I', 'Y': 'I', 'K': 'I', 'C': 'I', 'U': 'I', 'V': 'I', 'F': 'I',
+};
+
+/// One computed letter in a name's plane breakdown — the character and the
+/// plane it falls on ('0' if the letter isn't mapped to any plane).
+typedef NameLetterPlane = (String letter, String plane);
+
+/// Result of reducing a name to its plane (Mental/Physical/Emotional/
+/// Intuitional) counts.
+class PlaneCounts {
+  const PlaneCounts({
+    required this.m,
+    required this.p,
+    required this.e,
+    required this.i,
+    required this.letters,
+  });
+
+  final int m;
+  final int p;
+  final int e;
+  final int i;
+
+  /// Per-letter plane breakdown, in order, non-letter characters excluded.
+  final List<NameLetterPlane> letters;
+}
+
+/// Computes the plane counts for [name]. Non-letter characters (spaces,
+/// punctuation) are ignored entirely — they don't even appear in
+/// [PlaneCounts.letters].
+PlaneCounts calculatePlaneCounts(String name) {
+  var m = 0, p = 0, e = 0, i = 0;
+  final letters = <NameLetterPlane>[];
+  for (final ch in name.toUpperCase().split('')) {
+    if (!RegExp(r'^[A-Z]$').hasMatch(ch)) continue;
+    final plane = planeByLetter[ch] ?? '0';
+    switch (plane) {
+      case 'M':
+        m++;
+      case 'P':
+        p++;
+      case 'E':
+        e++;
+      case 'I':
+        i++;
+    }
+    letters.add((ch, plane));
+  }
+  return PlaneCounts(m: m, p: p, e: e, i: i, letters: letters);
+}

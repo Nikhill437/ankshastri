@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:respix/respix.dart';
+import '../data/models/name_numerology.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import 'glass_card.dart';
@@ -56,30 +57,75 @@ InputDecoration appFieldDecoration(
 }
 
 class FieldLabel extends StatelessWidget {
-  const FieldLabel(this.text, {super.key, this.required = false});
+  const FieldLabel(this.text, {super.key, this.required = false, this.trailing});
   final String text;
   final bool required;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(bottom: 6.sp(context)),
-      child: RichText(
-        text: TextSpan(
-          text: text,
-          style: GoogleFonts.poppins(
-            fontSize: 12.5.sp(context),
-            fontWeight: FontWeight.w600,
-            color: Colors.black,
+      child: Row(
+        children: [
+          RichText(
+            text: TextSpan(
+              text: text,
+              style: GoogleFonts.poppins(
+                fontSize: 12.5.sp(context),
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
+              ),
+              children: required
+                  ? const [
+                      TextSpan(
+                        text: ' *',
+                        style: TextStyle(color: Color(0xFFE0567B)),
+                      ),
+                    ]
+                  : null,
+            ),
           ),
-          children: required
-              ? const [
-                  TextSpan(
-                    text: ' *',
-                    style: TextStyle(color: Color(0xFFE0567B)),
-                  ),
-                ]
-              : null,
+          if (trailing != null) ...[
+            SizedBox(width: 8.sp(context)),
+            trailing!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The Chaldean letter-sum score for [value] — the same `.total` the Name /
+/// Business Name calculators compute and display as "Score" — or `null` if
+/// there isn't at least one letter to compute from.
+int? _nameNumberFor(String value) {
+  final trimmed = value.trim();
+  if (trimmed.isEmpty) return null;
+  final total = calculateChaldeanName(trimmed).total;
+  return total > 0 ? total : null;
+}
+
+/// Small pill badge showing a computed name number next to a [FieldLabel].
+class _NameNumberBadge extends StatelessWidget {
+  const _NameNumberBadge({required this.number});
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+          horizontal: 7.sp(context), vertical: 2.sp(context)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: AppColors.primaryGradient,
+      ),
+      child: Text(
+        '$number',
+        style: TextStyle(
+          fontSize: 11.sp(context),
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
         ),
       ),
     );
@@ -98,6 +144,7 @@ class AppTextField extends StatelessWidget {
     this.hint,
     this.inputFormatters,
     this.errorText,
+    this.showNameNumber = false,
   });
 
   final String label;
@@ -110,14 +157,25 @@ class AppTextField extends StatelessWidget {
   final List<TextInputFormatter>? inputFormatters;
   final String? errorText;
 
+  /// Shows the Chaldean name number (same calculation as the Name / Business
+  /// Name calculators) next to the label, computed live from [initialValue].
+  final bool showNameNumber;
+
   @override
   Widget build(BuildContext context) {
+    final nameNumber = showNameNumber ? _nameNumberFor(initialValue) : null;
     return Padding(
       padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FieldLabel(label, required: required),
+          FieldLabel(
+            label,
+            required: required,
+            trailing: nameNumber == null
+                ? null
+                : _NameNumberBadge(number: nameNumber),
+          ),
           TextFormField(
             initialValue: initialValue,
             onChanged: onChanged,
@@ -134,6 +192,44 @@ class AppTextField extends StatelessWidget {
   }
 }
 
+/// Current age in whole years for a [dob] as of [now] — the day/month of
+/// birth hasn't occurred yet this year counts one year less.
+int _ageFor(DateTime dob, DateTime now) {
+  var age = now.year - dob.year;
+  if (now.month < dob.month ||
+      (now.month == dob.month && now.day < dob.day)) {
+    age--;
+  }
+  return age;
+}
+
+/// Small pill badge showing arbitrary text next to a [FieldLabel] — same
+/// look as [_NameNumberBadge], for non-numeric content like an age range.
+class _TextBadge extends StatelessWidget {
+  const _TextBadge({required this.text});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+          horizontal: 7.sp(context), vertical: 2.sp(context)),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(10),
+        gradient: AppColors.primaryGradient,
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11.sp(context),
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
 class AppDateField extends StatelessWidget {
   const AppDateField({
     super.key,
@@ -144,6 +240,7 @@ class AppDateField extends StatelessWidget {
     this.hint = 'Select date',
     this.errorText,
     this.lastSelectableDate,
+    this.showAge = false,
   });
 
   final String label;
@@ -158,6 +255,10 @@ class AppDateField extends StatelessWidget {
   /// block today and every future date, as a Date of Birth field should.
   final DateTime? lastSelectableDate;
 
+  /// Shows "(current age/next birthday age)" next to the label, computed
+  /// live from [value] — e.g. a 13-year-old shows "(13/14)".
+  final bool showAge;
+
   @override
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
@@ -165,13 +266,18 @@ class AppDateField extends StatelessWidget {
         ? hint
         : '${value!.day.toString().padLeft(2, '0')}/'
               '${value!.month.toString().padLeft(2, '0')}/${value!.year}';
+    final age = showAge && value != null ? _ageFor(value!, DateTime.now()) : null;
 
     return Padding(
       padding: EdgeInsets.only(bottom: 16.sp(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FieldLabel(label, required: required),
+          FieldLabel(
+            label,
+            required: required,
+            trailing: age == null ? null : _TextBadge(text: '($age/${age + 1})'),
+          ),
           InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: () async {
@@ -233,6 +339,8 @@ class AppDropdownField<T> extends StatelessWidget {
     required this.onChanged,
     this.required = false,
     this.errorText,
+    this.disabledItems = const {},
+    this.disabledHint = 'Coming soon',
   });
 
   final String label;
@@ -243,6 +351,11 @@ class AppDropdownField<T> extends StatelessWidget {
   final ValueChanged<T?> onChanged;
   final bool required;
   final String? errorText;
+
+  /// Items rendered greyed-out and unselectable, suffixed with
+  /// [disabledHint] — e.g. a language still in development.
+  final Set<T> disabledItems;
+  final String disabledHint;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +381,18 @@ class AppDropdownField<T> extends StatelessWidget {
             style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
             items: [
               for (final item in items)
-                DropdownMenuItem<T>(value: item, child: Text(itemLabel(item))),
+                DropdownMenuItem<T>(
+                  value: item,
+                  enabled: !disabledItems.contains(item),
+                  child: Text(
+                    disabledItems.contains(item)
+                        ? '${itemLabel(item)} ($disabledHint)'
+                        : itemLabel(item),
+                    style: disabledItems.contains(item)
+                        ? TextStyle(color: cosmic.textMuted)
+                        : null,
+                  ),
+                ),
             ],
             onChanged: onChanged,
           ),
@@ -892,6 +1016,7 @@ class RepeatableSection extends StatelessWidget {
     this.keyboardType,
     this.inputFormatters,
     this.required = false,
+    this.showNameNumber = false,
   });
 
   final String title;
@@ -904,6 +1029,11 @@ class RepeatableSection extends StatelessWidget {
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;
   final bool required;
+
+  /// Shows each row's Chaldean name number (same calculation as the Name /
+  /// Business Name calculators) next to its label, computed live from that
+  /// row's current value.
+  final bool showNameNumber;
 
   @override
   Widget build(BuildContext context) {
@@ -918,7 +1048,15 @@ class RepeatableSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FieldLabel('$labelPrefix ${i + 1}'),
+                FieldLabel(
+                  '$labelPrefix ${i + 1}',
+                  trailing: !showNameNumber
+                      ? null
+                      : switch (_nameNumberFor(values[i])) {
+                          null => null,
+                          final n => _NameNumberBadge(number: n),
+                        },
+                ),
                 Row(
                   children: [
                     Expanded(
@@ -1134,18 +1272,18 @@ class NumerologyGrid extends StatelessWidget {
 class TemplatesSection extends StatelessWidget {
   const TemplatesSection({
     super.key,
-    required this.frontCoverCount,
+    required this.frontCoverUrls,
     required this.frontCoverSelected,
     required this.onFrontCoverSelected,
-    required this.borderCount,
+    required this.borderUrls,
     required this.borderSelected,
     required this.onBorderSelected,
   });
 
-  final int frontCoverCount;
+  final List<String> frontCoverUrls;
   final int frontCoverSelected;
   final ValueChanged<int> onFrontCoverSelected;
-  final int borderCount;
+  final List<String> borderUrls;
   final int borderSelected;
   final ValueChanged<int> onBorderSelected;
 
@@ -1157,7 +1295,7 @@ class TemplatesSection extends StatelessWidget {
         const FieldLabel('Front Cover Layout'),
         SizedBox(height: 4.sp(context)),
         TemplateGallery(
-          count: frontCoverCount,
+          imageUrls: frontCoverUrls,
           selected: frontCoverSelected,
           onSelected: onFrontCoverSelected,
           aspectRatio: 3 / 4,
@@ -1166,11 +1304,10 @@ class TemplatesSection extends StatelessWidget {
         const FieldLabel('Border Layout'),
         SizedBox(height: 4.sp(context)),
         TemplateGallery(
-          count: borderCount,
+          imageUrls: borderUrls,
           selected: borderSelected,
           onSelected: onBorderSelected,
           aspectRatio: 2 / 3,
-          bordered: true,
         ),
         SizedBox(height: 8.sp(context)),
       ],
@@ -1178,28 +1315,27 @@ class TemplatesSection extends StatelessWidget {
   }
 }
 
-/// A horizontally scrolling gallery of selectable template thumbnails. Real
-/// artwork isn't bundled yet, so each option is a numbered gradient card.
+/// A horizontally scrolling gallery of selectable template thumbnails, each
+/// showing its real artwork fetched from [imageUrls].
 class TemplateGallery extends StatelessWidget {
   const TemplateGallery({
     super.key,
-    required this.count,
+    required this.imageUrls,
     required this.selected,
     required this.onSelected,
     required this.aspectRatio,
-    this.bordered = false,
   });
 
-  final int count;
+  final List<String> imageUrls;
   final int selected;
   final ValueChanged<int> onSelected;
   final double aspectRatio;
-  final bool bordered;
 
   @override
   Widget build(BuildContext context) {
     final height = 150.0.sp(context);
     final width = height * aspectRatio;
+    final cosmic = CosmicTheme.of(context);
 
     return SizedBox(
       height: height,
@@ -1207,7 +1343,7 @@ class TemplateGallery extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         physics: const BouncingScrollPhysics(),
         padding: EdgeInsets.symmetric(vertical: 4.sp(context)),
-        itemCount: count,
+        itemCount: imageUrls.length,
         separatorBuilder: (context, index) => SizedBox(width: 12.sp(context)),
         itemBuilder: (context, i) {
           final isSelected = i == selected;
@@ -1216,42 +1352,35 @@ class TemplateGallery extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 160),
               width: width,
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: _swatch(i),
-                ),
                 border: Border.all(
-                  color: isSelected
-                      ? AppColors.primary
-                      : CosmicTheme.of(context).cardStroke,
+                  color: isSelected ? AppColors.primary : cosmic.cardStroke,
                   width: isSelected ? 2.5 : 1,
                 ),
               ),
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  if (bordered)
-                    Padding(
-                      padding: EdgeInsets.all(10.sp(context)),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    left: 8.sp(context),
-                    top: 6.sp(context),
-                    child: Text(
-                      '${i + 1}',
-                      style: TextStyle(
-                        fontSize: 12.sp(context),
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
+                  Image.network(
+                    imageUrls[i],
+                    fit: BoxFit.cover,
+                    loadingBuilder: (context, child, progress) =>
+                        progress == null
+                            ? child
+                            : Center(
+                                child: SizedBox(
+                                  width: 20.sp(context),
+                                  height: 20.sp(context),
+                                  child: const CircularProgressIndicator(
+                                      strokeWidth: 2, color: AppColors.primary),
+                                ),
+                              ),
+                    errorBuilder: (context, error, stackTrace) => Container(
+                      color: cosmic.cardStroke.withValues(alpha: 0.3),
+                      child: Icon(Icons.broken_image_outlined,
+                          color: cosmic.textMuted, size: 22.sp(context)),
                     ),
                   ),
                   if (isSelected)
@@ -1271,17 +1400,5 @@ class TemplateGallery extends StatelessWidget {
         },
       ),
     );
-  }
-
-  List<Color> _swatch(int i) {
-    const palette = [
-      [Color(0xFF3A2E63), Color(0xFF6D5BA8)],
-      [Color(0xFF1F7A6B), Color(0xFFE7C983)],
-      [Color(0xFF4A1E3F), Color(0xFFC24D8A)],
-      [Color(0xFF5B2A9B), Color(0xFFB98CFF)],
-      [Color(0xFF2C3E70), Color(0xFF7FA6E6)],
-      [Color(0xFF6A1FB0), Color(0xFFF2C744)],
-    ];
-    return palette[i % palette.length];
   }
 }

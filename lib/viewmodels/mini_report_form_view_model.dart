@@ -20,9 +20,6 @@ class MiniReportFormViewModel extends BaseViewModel {
   /// immediately when creating new (nothing to load).
   bool get isLoaded => !isEditing || _loaded;
 
-  static const frontCoverOptions = 6;
-  static const borderOptions = 6;
-
   // --- Basic Information ------------------------------------------------
   String name = '';
   String middleName = '';

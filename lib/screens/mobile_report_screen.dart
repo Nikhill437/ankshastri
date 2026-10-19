@@ -5,6 +5,7 @@ import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/generated_report.dart';
 import '../data/models/mobile_report.dart';
+import '../data/report_template_urls.dart';
 import '../theme/app_theme.dart';
 import '../viewmodels/mobile_report_form_view_model.dart';
 import '../widgets/cosmic_background.dart';
@@ -134,11 +135,10 @@ class _MobileReportScreenState extends State<MobileReportScreen> {
                   Entrance(
                     delay: const Duration(milliseconds: 100),
                     child: TemplatesSection(
-                      frontCoverCount:
-                          MobileReportFormViewModel.frontCoverOptions,
+                      frontCoverUrls: coverTemplateUrls,
                       frontCoverSelected: vm.frontCoverLayout,
                       onFrontCoverSelected: vm.setFrontCoverLayout,
-                      borderCount: MobileReportFormViewModel.borderOptions,
+                      borderUrls: borderTemplateUrls,
                       borderSelected: vm.borderLayout,
                       onBorderSelected: vm.setBorderLayout,
                     ),
@@ -211,6 +211,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setName,
           inputFormatters: _lettersOnly,
           errorText: errorFor('name'),
+          showNameNumber: true,
         ),
         AppTextField(
           key: fieldKeys['middleName'],
@@ -219,6 +220,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setMiddleName,
           inputFormatters: _lettersOnly,
           errorText: errorFor('middleName'),
+          showNameNumber: true,
         ),
         AppTextField(
           key: fieldKeys['surname'],
@@ -228,6 +230,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setSurname,
           inputFormatters: _lettersOnly,
           errorText: errorFor('surname'),
+          showNameNumber: true,
         ),
         if (!vm.isEditing)
           AppDropdownField<Language>(
@@ -238,6 +241,7 @@ class _BasicInfoSection extends StatelessWidget {
             value: vm.languageType,
             items: Language.values,
             itemLabel: (l) => l.label,
+            disabledItems: const {Language.english},
             onChanged: vm.setLanguageType,
             errorText: errorFor('language'),
           ),

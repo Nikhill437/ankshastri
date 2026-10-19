@@ -37,7 +37,7 @@ class NameCalculatorScreen extends StatelessWidget {
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: Text(
-                'Name Calculator',
+                'Name Analysis',
                 style: TextStyle(
                     fontSize: 16.sp(context),
                     fontWeight: FontWeight.w700,
@@ -68,11 +68,11 @@ class NameCalculatorScreen extends StatelessWidget {
                         ),
                         if (vm.hasError) ...[
                           FormErrorText(
-                              vm.errorMessage ?? 'Could not calculate.'),
+                              vm.errorMessage ?? 'Could not analyze.'),
                           SizedBox(height: 10.sp(context)),
                         ],
                         GradientButton(
-                          label: vm.isBusy ? 'Analyzing…' : 'Calculate',
+                          label: vm.isBusy ? 'Analyzing…' : 'Analyze',
                           icon: Icons.auto_awesome,
                           onPressed: vm.isBusy
                               ? null

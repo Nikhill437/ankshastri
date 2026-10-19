@@ -154,6 +154,7 @@ class _CasePaperFormScreenState extends State<CasePaperFormScreen> {
                       onChanged: vm.setBusinessName,
                       onAdd: vm.addBusinessName,
                       onRemove: vm.removeBusinessName,
+                      showNameNumber: true,
                     ),
                   ),
                   SizedBox(height: 14.sp(context)),
@@ -242,6 +243,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setName,
           inputFormatters: _lettersOnly,
           errorText: errorFor('name'),
+          showNameNumber: true,
         ),
         AppTextField(
           key: fieldKeys['middleName'],
@@ -250,6 +252,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setMiddleName,
           inputFormatters: _lettersOnly,
           errorText: errorFor('middleName'),
+          showNameNumber: true,
         ),
         AppTextField(
           key: fieldKeys['surname'],
@@ -259,6 +262,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setSurname,
           inputFormatters: _lettersOnly,
           errorText: errorFor('surname'),
+          showNameNumber: true,
         ),
         AppTextField(
           key: fieldKeys['nickname1'],
@@ -267,6 +271,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setNickname1,
           inputFormatters: _lettersOnly,
           errorText: errorFor('nickname1'),
+          showNameNumber: true,
         ),
         AppTextField(
           key: fieldKeys['nickname2'],
@@ -275,6 +280,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setNickname2,
           inputFormatters: _lettersOnly,
           errorText: errorFor('nickname2'),
+          showNameNumber: true,
         ),
         AppDropdownField<Gender>(
           key: fieldKeys['gender'],
@@ -296,6 +302,7 @@ class _BasicInfoSection extends StatelessWidget {
             value: vm.languageType,
             items: Language.values,
             itemLabel: (l) => l.label,
+            disabledItems: const {Language.english},
             onChanged: vm.setLanguageType,
             errorText: errorFor('language'),
           ),
@@ -308,6 +315,7 @@ class _BasicInfoSection extends StatelessWidget {
           onChanged: vm.setDateOfBirth,
           errorText: errorFor('dateOfBirth'),
           lastSelectableDate: _yesterday(),
+          showAge: true,
         ),
         NumerologyGrid(values: vm.numerology),
         SizedBox(height: 16.sp(context)),

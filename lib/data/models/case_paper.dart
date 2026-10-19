@@ -23,16 +23,18 @@ Gender? parseApiGender(dynamic raw) {
 }
 
 /// Report copy language — shared by every Generate Reports form.
-enum Language { hindi, marathi }
+enum Language { english, hindi, marathi }
 
 extension LanguageLabel on Language {
   String get label => switch (this) {
+        Language.english => 'English',
         Language.hindi => 'Hindi',
         Language.marathi => 'Marathi',
       };
 
   /// Wire value for the `report_language` payload field.
   String get apiValue => switch (this) {
+        Language.english => 'en',
         Language.hindi => 'hi',
         Language.marathi => 'mr',
       };

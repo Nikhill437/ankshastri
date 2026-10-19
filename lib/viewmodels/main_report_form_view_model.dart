@@ -22,9 +22,6 @@ class MainReportFormViewModel extends BaseViewModel {
   /// immediately when creating new (nothing to load).
   bool get isLoaded => !isEditing || _loaded;
 
-  static const frontCoverOptions = 6;
-  static const borderOptions = 6;
-
   // --- Option lists -----------------------------------------------------
   /// Every number's (1-9) Physical remedies, flattened into one multiselect
   /// pool.
@@ -136,15 +133,14 @@ class MainReportFormViewModel extends BaseViewModel {
   // --- Linked Case Paper passthrough ------------------------------------
   // No dedicated UI for these — they're carried straight from whichever
   // Case Paper is linked via "Search Casepaper", and sent to the API as-is.
-  String? linkedFirstName;
-  String? linkedMiddleName;
-  String? linkedSurname;
+  // Name and Business Names are the exception: those are displayed in (and
+  // sourced from) the existing Name Syn Option 1 / Business Name
+  // Synchronization fields instead of a separate, duplicate field.
   Gender? linkedGender;
   DateTime? linkedDateOfBirth;
   String? linkedNickname1;
   String? linkedNickname2;
   List<String> linkedChallenges = [];
-  List<String> linkedBusinessNames = [];
   List<String> linkedMobileNumbers = [];
 
   // --- Name Syn Options ----------------------------------------------
@@ -222,27 +218,33 @@ class MainReportFormViewModel extends BaseViewModel {
   }
 
   /// Called when the user taps a "Search Casepaper" result. Links it, then
-  /// fetches its full `GET /reports/case-paper/{id}` data — this becomes the
-  /// Main Report's actual client identity (first/middle/last name, gender,
-  /// DOB, nicknames, challenges, business names, mobile numbers), carried
-  /// through to the create/update payload as-is. Name Syn Options are a
-  /// separate, independent field the user fills in themselves.
+  /// fetches its full `GET /reports/case-paper/{id}/summary` data — this
+  /// becomes the Main Report's actual client identity (first/middle/last
+  /// name, gender, DOB, nicknames, challenges, business names, mobile
+  /// numbers), carried through to the create/update payload as-is — except
+  /// name and business names, which are displayed in (and read back from)
+  /// the existing Name Syn Option 1 / Business Name Synchronization fields
+  /// instead of a separate, duplicate field.
   Future<void> setLinkedCasePaper(CasePaperSearchResult result) async {
     linkedCasePaper = result.caseId;
     linkedCasePaperLabel = result.displayName;
     _loadingLinkedCasePaper = true;
     notifyListeners();
     try {
-      final paper = await repository.fetchCasePaperForEdit(result.caseId);
-      linkedFirstName = paper.name;
-      linkedMiddleName = paper.middleName;
-      linkedSurname = paper.surname;
+      final paper = await repository.fetchCasePaperSummary(result.caseId);
+      nameSynOptions[0] = NameSynOption(
+        firstName: paper.name,
+        middleName: paper.middleName ?? '',
+        surname: paper.surname,
+      );
+      businessNameSyncs
+        ..clear()
+        ..addAll(paper.businessNames.isEmpty ? [''] : paper.businessNames);
       linkedGender = paper.gender;
       linkedDateOfBirth = paper.dateOfBirth;
       linkedNickname1 = paper.nickname1;
       linkedNickname2 = paper.nickname2;
       linkedChallenges = paper.challenges;
-      linkedBusinessNames = paper.businessNames;
       linkedMobileNumbers = paper.mobileNumbers;
       languageType = paper.languageType;
       favourableNumbers = paper.favourableNumbers;
@@ -331,8 +333,7 @@ class MainReportFormViewModel extends BaseViewModel {
     // every report type is a flag on the same underlying record — either
     // counts as "linked".
     final hasLinkedIdentity = linkedCasePaper != null ||
-        (linkedFirstName?.trim().isNotEmpty ?? false) ||
-        (linkedSurname?.trim().isNotEmpty ?? false);
+        nameSynOptions.any((o) => !o.isBlank);
     if (!hasLinkedIdentity) {
       return 'Search and link a Case Paper first.';
     }
@@ -345,8 +346,7 @@ class MainReportFormViewModel extends BaseViewModel {
   /// and scroll to it, instead of in a banner above the Save button.
   String? get erroredField {
     final hasLinkedIdentity = linkedCasePaper != null ||
-        (linkedFirstName?.trim().isNotEmpty ?? false) ||
-        (linkedSurname?.trim().isNotEmpty ?? false);
+        nameSynOptions.any((o) => !o.isBlank);
     if (!hasLinkedIdentity) return 'linkedCasePaper';
     if (!isEditing && languageType == null) return 'language';
     return null;
@@ -356,20 +356,26 @@ class MainReportFormViewModel extends BaseViewModel {
     String? clean(String v) => v.trim().isEmpty ? null : v.trim();
     List<String> cleanList(List<String> src) =>
         src.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    // Name Syn Option 1 is the Main Report's actual client identity — there
+    // is no separate field for it, matching how Business Name
+    // Synchronization doubles as the business-name identity below.
+    final primaryName = nameSynOptions.isNotEmpty
+        ? nameSynOptions.first
+        : const NameSynOption();
     return MainReport(
       caseDate: caseDate,
       linkedCasePaper: linkedCasePaper,
       languageType: languageType,
-      clientFirstName: linkedFirstName,
-      clientMiddleName: linkedMiddleName,
-      clientSurname: linkedSurname,
+      clientFirstName: clean(primaryName.firstName),
+      clientMiddleName: clean(primaryName.middleName),
+      clientSurname: clean(primaryName.surname),
       gender: linkedGender,
       dateOfBirth: linkedDateOfBirth,
       nickname1: linkedNickname1,
       nickname2: linkedNickname2,
-      challenges: linkedChallenges,
-      businessNames: linkedBusinessNames,
-      mobileNumbers: linkedMobileNumbers,
+      challenges: cleanList(linkedChallenges),
+      businessNames: cleanList(businessNameSyncs),
+      mobileNumbers: cleanList(linkedMobileNumbers),
       nameSynOptions: nameSynOptions.where((o) => !o.isBlank).toList(),
       businessNameSyncs: cleanList(businessNameSyncs),
       physicalRemedy: physicalRemedy,
@@ -411,26 +417,34 @@ class MainReportFormViewModel extends BaseViewModel {
           ? null
           : paper.clientName;
       languageType = paper.languageType;
-      linkedFirstName = paper.clientFirstName;
-      linkedMiddleName = paper.clientMiddleName;
-      linkedSurname = paper.clientSurname;
       linkedGender = paper.gender;
       linkedDateOfBirth = paper.dateOfBirth;
       linkedNickname1 = paper.nickname1;
       linkedNickname2 = paper.nickname2;
       linkedChallenges = paper.challenges;
-      linkedBusinessNames = paper.businessNames;
       linkedMobileNumbers = paper.mobileNumbers;
+      // Name Syn Option 1 doubles as the client identity — if the saved
+      // report has no Name Syn Options of its own, fall back to its
+      // top-level identity fields so a report saved before this changed
+      // still shows a name here.
       nameSynOptions
         ..clear()
-        ..addAll(paper.nameSynOptions.isEmpty
-            ? [const NameSynOption()]
-            : paper.nameSynOptions);
+        ..addAll(paper.nameSynOptions.isNotEmpty
+            ? paper.nameSynOptions
+            : [
+                NameSynOption(
+                  firstName: paper.clientFirstName ?? '',
+                  middleName: paper.clientMiddleName ?? '',
+                  surname: paper.clientSurname ?? '',
+                ),
+              ]);
+      // Business Name Synchronization doubles as the business-name identity
+      // the same way — fall back to the top-level business names.
       businessNameSyncs
         ..clear()
-        ..addAll(paper.businessNameSyncs.isEmpty
-            ? ['']
-            : paper.businessNameSyncs);
+        ..addAll(paper.businessNameSyncs.isNotEmpty
+            ? paper.businessNameSyncs
+            : (paper.businessNames.isEmpty ? [''] : paper.businessNames));
       physicalRemedy = paper.physicalRemedy;
       vastuRemedy = paper.vastuRemedy;
       vedicRemedy = paper.vedicRemedy;

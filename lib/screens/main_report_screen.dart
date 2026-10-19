@@ -7,6 +7,8 @@ import '../core/locator.dart';
 import '../core/view_model_builder.dart';
 import '../data/models/case_paper.dart' show CasePaperSearchResult;
 import '../data/models/main_report.dart';
+import '../data/models/name_numerology.dart';
+import '../data/report_template_urls.dart';
 import '../theme/app_theme.dart';
 import '../theme/cosmic_theme.dart';
 import '../viewmodels/main_report_form_view_model.dart';
@@ -72,7 +74,9 @@ class _MainReportScreenState extends State<MainReportScreen> {
                 TextButton(
                   onPressed: vm.isBusy ? null : () => _create(context, vm),
                   child: Text(
-                    vm.isBusy ? 'Saving…' : 'Save',
+                    vm.isBusy
+                        ? 'Saving…'
+                        : (isEditing ? 'Save' : 'Create'),
                     style: TextStyle(
                         fontSize: 14.sp(context),
                         color: AppColors.primary,
@@ -109,11 +113,10 @@ class _MainReportScreenState extends State<MainReportScreen> {
                   _entrance(
                     9,
                     TemplatesSection(
-                      frontCoverCount:
-                          MainReportFormViewModel.frontCoverOptions,
+                      frontCoverUrls: coverTemplateUrls,
                       frontCoverSelected: vm.frontCoverLayout,
                       onFrontCoverSelected: vm.setFrontCoverLayout,
-                      borderCount: MainReportFormViewModel.borderOptions,
+                      borderUrls: borderTemplateUrls,
                       borderSelected: vm.borderLayout,
                       onBorderSelected: vm.setBorderLayout,
                     ),
@@ -234,6 +237,7 @@ class _CasePaperSection extends StatelessWidget {
             value: vm.languageType,
             items: Language.values,
             itemLabel: (l) => l.label,
+            disabledItems: const {Language.english},
             onChanged: vm.setLanguageType,
             errorText: errorFor('language'),
           ),
@@ -312,21 +316,10 @@ class _InlinePdfPreview extends StatelessWidget {
           Positioned(
             right: 8.sp(context),
             bottom: 8.sp(context),
-            child: Material(
-              color: Colors.black.withValues(alpha: 0.55),
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () => _openFullScreen(context),
-                child: Padding(
-                  padding: EdgeInsets.all(8.sp(context)),
-                  child: Icon(
-                    Icons.zoom_in,
-                    size: 18.sp(context),
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+            child: _PreviewOverlayButton(
+              icon: Icons.zoom_in,
+              tooltip: 'Open full screen',
+              onTap: () => _openFullScreen(context),
             ),
           ),
         ],
@@ -340,6 +333,37 @@ class _InlinePdfPreview extends StatelessWidget {
         builder: (_) => _FullScreenPdfPreview(
           builder: builder,
           errorLabel: errorLabel,
+        ),
+      ),
+    );
+  }
+}
+
+class _PreviewOverlayButton extends StatelessWidget {
+  const _PreviewOverlayButton({
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: Colors.black.withValues(alpha: 0.55),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(8.sp(context)),
+            child: Icon(icon, size: 18.sp(context), color: Colors.white),
+          ),
         ),
       ),
     );
@@ -436,18 +460,21 @@ class _NameSynSection extends StatelessWidget {
             label: 'First Name',
             initialValue: vm.nameSynOptions[i].firstName,
             onChanged: (v) => vm.setNameSyn(i, firstName: v),
+            showNameNumber: true,
           ),
           AppTextField(
             label: 'Middle Name',
             initialValue: vm.nameSynOptions[i].middleName,
             onChanged: (v) => vm.setNameSyn(i, middleName: v),
+            showNameNumber: true,
           ),
           AppTextField(
             label: 'Surname',
             initialValue: vm.nameSynOptions[i].surname,
             onChanged: (v) => vm.setNameSyn(i, surname: v),
+            showNameNumber: true,
           ),
-          const _PlanesTable(),
+          _PlanesTable(option: vm.nameSynOptions[i]),
           SizedBox(height: 18.sp(context)),
         ],
         Center(
@@ -462,10 +489,14 @@ class _NameSynSection extends StatelessWidget {
   }
 }
 
-/// Static "Planes" reference grid shown under each Name Syn Option — a
-/// visual placeholder for the numerology planes calculation.
+/// "Planes" grid shown under each Name Syn Option — counts how many letters
+/// of the First Name, Name & Surname, and Full Name combinations fall on
+/// each of the Mental/Physical/Emotional/Intuitional planes (same mapping
+/// the web app's `getPlaneCountsAndStr` uses), plus a letter-by-letter
+/// breakdown for the full name.
 class _PlanesTable extends StatelessWidget {
-  const _PlanesTable();
+  const _PlanesTable({required this.option});
+  final NameSynOption option;
 
   @override
   Widget build(BuildContext context) {
@@ -484,6 +515,26 @@ class _PlanesTable extends StatelessWidget {
             child: Text(text, textAlign: TextAlign.center, style: style),
           ),
         );
+
+    final firstName = option.firstName;
+    final nameAndSurname = '${option.firstName} ${option.surname}'.trim();
+    final fullName =
+        '${option.firstName} ${option.middleName} ${option.surname}'.trim();
+
+    final firstNamePlanes = calculatePlaneCounts(firstName);
+    final nameAndSurnamePlanes = calculatePlaneCounts(nameAndSurname);
+    final fullNamePlanes = calculatePlaneCounts(fullName);
+
+    String countFor(PlaneCounts counts, String plane) {
+      final value = switch (plane) {
+        'M' => counts.m,
+        'P' => counts.p,
+        'E' => counts.e,
+        'I' => counts.i,
+        _ => 0,
+      };
+      return value == 0 ? '—' : '$value';
+    }
 
     return Column(
       children: [
@@ -505,31 +556,114 @@ class _PlanesTable extends StatelessWidget {
                         fontSize: 12.sp(context),
                         fontWeight: FontWeight.w600,
                         color: cosmic.textPrimary)),
-                cell('—', style: TextStyle(color: cosmic.textMuted)),
-                cell('—', style: TextStyle(color: cosmic.textMuted)),
-                cell('—', style: TextStyle(color: cosmic.textMuted)),
+                cell(countFor(firstNamePlanes, plane),
+                    style: TextStyle(color: cosmic.textMuted)),
+                cell(countFor(nameAndSurnamePlanes, plane),
+                    style: TextStyle(color: cosmic.textMuted)),
+                cell(countFor(fullNamePlanes, plane),
+                    style: TextStyle(color: cosmic.textMuted)),
               ]),
           ],
         ),
         SizedBox(height: 8.sp(context)),
-        Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            border: Border.all(color: cosmic.cardStroke),
-            borderRadius: BorderRadius.circular(8),
+        _PlanesCalculationsBox(option: option),
+      ],
+    );
+  }
+}
+
+/// "Planes Calculations" box: each Name Syn Option word (First/Middle/
+/// Surname) with its letter-by-letter plane string (e.g. "Mahesh" →
+/// "PMMPEM") and Chaldean total, plus the first name's share of the combined
+/// total as a fraction — matching the real report's rendered layout.
+class _PlanesCalculationsBox extends StatelessWidget {
+  const _PlanesCalculationsBox({required this.option});
+  final NameSynOption option;
+
+  @override
+  Widget build(BuildContext context) {
+    final cosmic = CosmicTheme.of(context);
+    final headStyle = TextStyle(
+      fontSize: 11.sp(context),
+      fontWeight: FontWeight.w700,
+      color: cosmic.textMuted,
+    );
+    final border = TableBorder.all(color: cosmic.cardStroke);
+
+    Widget cell(String text, {TextStyle? style}) => Padding(
+          padding: EdgeInsets.symmetric(
+              vertical: 10.sp(context), horizontal: 6.sp(context)),
+          child: Center(
+            child: Text(text, textAlign: TextAlign.center, style: style),
           ),
-          child: Column(
+        );
+
+    final words = [option.firstName, option.middleName, option.surname];
+    final totals = [
+      for (final w in words) calculateChaldeanName(w).total,
+    ];
+    final planeStrings = [
+      for (final w in words)
+        calculatePlaneCounts(w).letters.map((l) => l.$2).join(),
+    ];
+    final sumTotal = totals.fold(0, (a, b) => a + b);
+
+    final nameStyle = TextStyle(
+      fontSize: 12.5.sp(context),
+      fontWeight: FontWeight.w600,
+      color: cosmic.textPrimary,
+    );
+    final planeStyle = TextStyle(
+      fontSize: 12.sp(context),
+      fontWeight: FontWeight.w700,
+      color: AppColors.primary,
+    );
+    final totalStyle = TextStyle(
+      fontSize: 13.sp(context),
+      fontWeight: FontWeight.w700,
+      color: cosmic.textPrimary,
+    );
+
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        border: Border.all(color: cosmic.cardStroke),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 8.sp(context)),
+            child: Text('Planes Calculations', style: headStyle),
+          ),
+          Divider(height: 1, color: cosmic.cardStroke),
+          Table(
+            border: border,
             children: [
-              Padding(
-                padding: EdgeInsets.symmetric(vertical: 8.sp(context)),
-                child: Text('Planes Calculations', style: headStyle),
-              ),
-              Divider(height: 1, color: cosmic.cardStroke),
-              SizedBox(height: 70.sp(context)),
+              TableRow(children: [
+                for (final w in words)
+                  cell(w.trim().isEmpty ? '—' : w, style: nameStyle),
+              ]),
+              TableRow(children: [
+                for (final s in planeStrings)
+                  cell(s.isEmpty ? '—' : s, style: planeStyle),
+              ]),
+              TableRow(children: [
+                for (final t in totals) cell('$t', style: totalStyle),
+              ]),
             ],
           ),
-        ),
-      ],
+          Padding(
+            padding: EdgeInsets.symmetric(
+                vertical: 8.sp(context), horizontal: 10.sp(context)),
+            child: Text(
+              '${totals.first} ⁄ $sumTotal',
+              style: TextStyle(fontSize: 11.5.sp(context), color: cosmic.textMuted),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -547,6 +681,7 @@ class _BusinessSection extends StatelessWidget {
       onChanged: vm.setBusinessNameSync,
       onAdd: vm.addBusinessNameSync,
       onRemove: vm.removeBusinessNameSync,
+      showNameNumber: true,
     );
   }
 }

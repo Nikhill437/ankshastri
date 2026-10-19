@@ -43,6 +43,7 @@ dependencies:
   printing: ^5.13.4
   respix: ^0.0.2
   device_info_plus: ^13.3.0
+  photo_view: ^0.15.0
 
 dev_dependencies:
   flutter_test:

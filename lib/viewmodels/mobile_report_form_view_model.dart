@@ -19,10 +19,6 @@ class MobileReportFormViewModel extends BaseViewModel {
   /// immediately when creating new (nothing to load).
   bool get isLoaded => !isEditing || _loaded;
 
-  /// Number of template options offered in each gallery.
-  static const frontCoverOptions = 6;
-  static const borderOptions = 6;
-
   // --- Basic Information ------------------------------------------------
   String name = '';
   String middleName = '';

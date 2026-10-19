@@ -14,7 +14,13 @@ import '../models/report_edit_json.dart';
 
 /// Data-source contract for the Generate Reports module.
 abstract class ReportRepository {
-  Future<PagedResult<GeneratedReport>> getReports({int page = 1, int limit = 20});
+  /// Pass [caseId] to search by exact Case ID — sent to `/reports/list` as
+  /// `{"filter":[{"field":"case_id","operator":"equals","value":caseId}]}`.
+  Future<PagedResult<GeneratedReport>> getReports({
+    int page = 1,
+    int limit = 20,
+    String? caseId,
+  });
 
   Future<GeneratedReport> generate({
     required ReportKind kind,
@@ -38,6 +44,10 @@ abstract class ReportRepository {
 
   /// Fetches an existing Case Paper's full data, to prefill the Edit form.
   Future<CasePaper> fetchCasePaperForEdit(String id);
+
+  /// Fetches an existing Case Paper's full data via the `/summary` endpoint,
+  /// to prefill Main Report's linked Case Paper fields.
+  Future<CasePaper> fetchCasePaperSummary(String id);
 
   /// Fetches an existing Mobile Report's full data, to prefill the Edit form.
   Future<MobileReport> fetchMobileReportForEdit(String id);
@@ -63,6 +73,12 @@ abstract class ReportRepository {
   /// Searches existing Case Papers by name, for Main Report's "Search
   /// Casepaper" linking field.
   Future<List<CasePaperSearchResult>> searchCasePapers(String text);
+
+  /// Deletes the underlying record for [id]. All four report kinds (Case
+  /// Paper, Mobile, Mini, Main) share the same backend record — keyed by the
+  /// `case_id` that doubles as [GeneratedReport.id] — so this applies no
+  /// matter which kind's menu it was invoked from.
+  Future<void> deleteReport(String id);
 }
 
 /// Fake report store with an artificial delay. `generate` prepends a new report.
@@ -74,13 +90,17 @@ class InMemoryReportRepository implements ReportRepository {
   Future<PagedResult<GeneratedReport>> getReports({
     int page = 1,
     int limit = 20,
+    String? caseId,
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 600));
+    final filtered = caseId == null || caseId.trim().isEmpty
+        ? _reports
+        : _reports.where((r) => r.id == caseId.trim()).toList();
     return PagedResult(
-      items: List<GeneratedReport>.unmodifiable(_reports),
+      items: List<GeneratedReport>.unmodifiable(filtered),
       page: 1,
       totalPages: 1,
-      totalRecords: _reports.length,
+      totalRecords: filtered.length,
     );
   }
 
@@ -252,6 +272,10 @@ class InMemoryReportRepository implements ReportRepository {
       throw Exception('Editing needs a network connection.');
 
   @override
+  Future<CasePaper> fetchCasePaperSummary(String id) =>
+      throw Exception('This needs a network connection.');
+
+  @override
   Future<MobileReport> fetchMobileReportForEdit(String id) =>
       throw Exception('Editing needs a network connection.');
 
@@ -282,6 +306,12 @@ class InMemoryReportRepository implements ReportRepository {
   @override
   Future<List<CasePaperSearchResult>> searchCasePapers(String text) =>
       throw Exception('Case paper search needs a network connection.');
+
+  @override
+  Future<void> deleteReport(String id) async {
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    _reports.removeWhere((r) => r.id == id);
+  }
 }
 
 /// Talks to `/reports/list`, `/reports/case-paper`, `/reports/mini-paper`,
@@ -299,11 +329,27 @@ class ApiReportRepository implements ReportRepository {
   Future<PagedResult<GeneratedReport>> getReports({
     int page = 1,
     int limit = 20,
+    String? caseId,
   }) async {
+    final trimmedCaseId = caseId?.trim();
+    final hasFilter = trimmedCaseId != null && trimmedCaseId.isNotEmpty;
+    final data = hasFilter
+        ? {
+            'filter': [
+              {
+                'field': 'case_id',
+                'operator': 'equals',
+                'value': trimmedCaseId,
+              },
+            ],
+          }
+        : null;
+    log('${ApiConfig.reportsList} request data: $data');
     try {
       final response = await dio.post<Map<String, dynamic>>(
         ApiConfig.reportsList,
         queryParameters: {'page': page, 'limit': limit},
+        data: data,
       );
       final body = response.data ?? const {};
       final rows = (body['data'] as List?) ?? const [];
@@ -382,8 +428,8 @@ class ApiReportRepository implements ReportRepository {
       'mobile_no': paper.mobileNumbers,
       'challenges': paper.challenges,
       'business_name': paper.businessNames,
-      'report_layout': '${paper.frontCoverLayout}',
-      'report_layout_border': '${paper.borderLayout}',
+      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
+      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
     };
     final caseId = await _submitPaper(
       ApiConfig.createMiniReport,
@@ -410,8 +456,8 @@ class ApiReportRepository implements ReportRepository {
       'middle_name': paper.middleName ?? '',
       'report_language': paper.languageType?.apiValue ?? '',
       'mobile_no': paper.mobileNumbers,
-      'report_layout': '${paper.frontCoverLayout}',
-      'report_layout_border': '${paper.borderLayout}',
+      'report_layout': formatApiCoverLayout(paper.frontCoverLayout),
+      'report_layout_border': formatApiBorderLayout(paper.borderLayout),
     };
     final caseId = await _submitPaper(
       ApiConfig.createMobileReport,
@@ -571,6 +617,22 @@ class ApiReportRepository implements ReportRepository {
       action: 'load the case paper',
     );
     return CasePaper.fromApiJson(data);
+  }
+
+  /// Unlike every other edit-fetch endpoint, `/summary`'s `data` nests the
+  /// actual record under `casePaperData` (alongside a pre-rendered HTML
+  /// preview under `casePaperStr`, which this doesn't need).
+  @override
+  Future<CasePaper> fetchCasePaperSummary(String id) async {
+    final data = await _fetchPaper(
+      ApiConfig.caseSummaryPath(id),
+      action: 'load the case paper',
+    );
+    final caseData = data['casePaperData'];
+    if (caseData is! Map<String, dynamic>) {
+      throw Exception('Could not load the case paper: empty response.');
+    }
+    return CasePaper.fromApiJson(caseData);
   }
 
   @override
@@ -755,9 +817,11 @@ class ApiReportRepository implements ReportRepository {
     String path, {
     required String action,
   }) async {
+    log('$path GET request');
     try {
       final response = await dio.get<Map<String, dynamic>>(path);
       final body = response.data ?? const {};
+      log('$path response body: $body');
       if (body['success'] != true) {
         throw Exception(body['message'] as String? ?? 'Could not $action.');
       }
@@ -793,6 +857,33 @@ class ApiReportRepository implements ReportRepository {
     } on DioException catch (e) {
       log('$path PUT error response body: ${e.response?.data}');
       throw Exception(_messageFor(e, action: action));
+    }
+  }
+
+  /// Deletes the shared case-paper record behind [id]. Confirmed real
+  /// request/response shape: `POST {ids: [<int>]}` →
+  /// `{success, message, affectedRows}`.
+  @override
+  Future<void> deleteReport(String id) async {
+    final numericId = int.tryParse(id);
+    if (numericId == null) {
+      throw Exception('This report can\'t be deleted.');
+    }
+    log('${ApiConfig.deleteCasePaper} request ids: [$numericId]');
+    try {
+      final response = await dio.post<Map<String, dynamic>>(
+        ApiConfig.deleteCasePaper,
+        data: {'ids': [numericId]},
+      );
+      final body = response.data ?? const {};
+      log('${ApiConfig.deleteCasePaper} response body: $body');
+      if (body['success'] != true) {
+        throw Exception(
+            body['message'] as String? ?? 'Could not delete the report.');
+      }
+    } on DioException catch (e) {
+      log('${ApiConfig.deleteCasePaper} error response body: ${e.response?.data}');
+      throw Exception(_messageFor(e, action: 'delete the report'));
     }
   }
 

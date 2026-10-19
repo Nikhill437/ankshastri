@@ -24,18 +24,29 @@ class _FakeReportRepository implements ReportRepository {
   _FakeReportRepository(this.reports);
   final List<GeneratedReport> reports;
   bool fail = false;
+  final List<String> deletedIds = [];
+  final List<String?> requestedCaseIds = [];
 
   @override
   Future<PagedResult<GeneratedReport>> getReports({
     int page = 1,
     int limit = 20,
-  }) async =>
-      PagedResult(
-        items: reports,
-        page: 1,
-        totalPages: 1,
-        totalRecords: reports.length,
-      );
+    String? caseId,
+  }) async {
+    requestedCaseIds.add(caseId);
+    // A real API response is a fresh list each call, independent of
+    // whatever the VM does with it afterwards — copy here so the fake
+    // matches that instead of aliasing [reports] directly.
+    final items = caseId == null || caseId.isEmpty
+        ? List<GeneratedReport>.of(reports)
+        : reports.where((r) => r.id == caseId).toList();
+    return PagedResult(
+      items: items,
+      page: 1,
+      totalPages: 1,
+      totalRecords: items.length,
+    );
+  }
 
   @override
   Future<GeneratedReport> generate({
@@ -79,6 +90,10 @@ class _FakeReportRepository implements ReportRepository {
       throw UnimplementedError();
 
   @override
+  Future<CasePaper> fetchCasePaperSummary(String id) async =>
+      throw UnimplementedError();
+
+  @override
   Future<MobileReport> fetchMobileReportForEdit(String id) async =>
       throw UnimplementedError();
 
@@ -112,6 +127,13 @@ class _FakeReportRepository implements ReportRepository {
   @override
   Future<List<CasePaperSearchResult>> searchCasePapers(String text) async =>
       throw UnimplementedError();
+
+  @override
+  Future<void> deleteReport(String id) async {
+    if (fail) throw Exception('could not delete');
+    deletedIds.add(id);
+    reports.removeWhere((r) => r.id == id);
+  }
 }
 
 void main() {
@@ -168,5 +190,82 @@ void main() {
     expect(vm.generateError, isNotNull);
     expect(vm.isSuccess, isTrue);
     expect(vm.totalCount, 1);
+  });
+
+  test('deleteReport removes the report and lowers the total count',
+      () async {
+    final repo = _FakeReportRepository([
+      _report('1', ReportKind.casePaper),
+      _report('2', ReportKind.main),
+    ]);
+    final vm = ReportListViewModel(repository: repo);
+    await vm.load();
+
+    final target = vm.reports.first;
+    await vm.deleteReport(target);
+
+    expect(repo.deletedIds, [target.id]);
+    expect(vm.totalCount, 1);
+    expect(vm.reports, hasLength(1));
+    expect(vm.reports.any((r) => r.id == target.id), isFalse);
+  });
+
+  test('deleteReport removes every entry sharing the deleted id', () async {
+    final repo = _FakeReportRepository([
+      _report('1', ReportKind.casePaper),
+      _report('1', ReportKind.main),
+      _report('2', ReportKind.mini),
+    ]);
+    final vm = ReportListViewModel(repository: repo);
+    await vm.load();
+
+    await vm.deleteReport(_report('1', ReportKind.casePaper));
+
+    expect(vm.totalCount, 1);
+    expect(vm.reports.map((r) => r.id), ['2']);
+  });
+
+  test('deleteReport failure throws and leaves the list untouched',
+      () async {
+    final repo = _FakeReportRepository([_report('1', ReportKind.casePaper)])
+      ..fail = true;
+    final vm = ReportListViewModel(repository: repo);
+    await vm.load();
+
+    await expectLater(vm.deleteReport(vm.reports.first), throwsException);
+    expect(vm.totalCount, 1);
+  });
+
+  test('search sends a case_id filter and replaces the list', () async {
+    final repo = _FakeReportRepository([
+      _report('1', ReportKind.casePaper),
+      _report('2', ReportKind.main),
+    ]);
+    final vm = ReportListViewModel(repository: repo);
+    await vm.load();
+    expect(vm.totalCount, 2);
+
+    await vm.search('2');
+
+    expect(vm.searchQuery, '2');
+    expect(repo.requestedCaseIds.last, '2');
+    expect(vm.reports.map((r) => r.id), ['2']);
+    expect(vm.totalCount, 1);
+  });
+
+  test('clearing the search reloads the full list', () async {
+    final repo = _FakeReportRepository([
+      _report('1', ReportKind.casePaper),
+      _report('2', ReportKind.main),
+    ]);
+    final vm = ReportListViewModel(repository: repo);
+    await vm.load();
+    await vm.search('2');
+    expect(vm.totalCount, 1);
+
+    await vm.search('');
+
+    expect(repo.requestedCaseIds.last, isNull);
+    expect(vm.totalCount, 2);
   });
 }

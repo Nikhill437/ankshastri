@@ -38,7 +38,7 @@ class MobileNumberCalculatorScreen extends StatelessWidget {
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: Text(
-                'Mobile Number Calculator',
+                'Mobile Number Analysis',
                 style: TextStyle(
                     fontSize: 16.sp(context),
                     fontWeight: FontWeight.w700,
@@ -74,7 +74,7 @@ class MobileNumberCalculatorScreen extends StatelessWidget {
                           SizedBox(height: 10.sp(context)),
                         ],
                         GradientButton(
-                          label: vm.isBusy ? 'Analyzing…' : 'Calculate',
+                          label: vm.isBusy ? 'Analyzing…' : 'Analyze',
                           icon: Icons.auto_awesome,
                           onPressed: vm.isBusy
                               ? null

@@ -13,6 +13,7 @@ class ReportListViewModel extends BaseViewModel {
   ReportKind? _kindFilter;
   bool _isGenerating = false;
   String? _generateError;
+  String _searchQuery = '';
 
   int _page = 0;
   bool _hasMore = true;
@@ -24,6 +25,7 @@ class ReportListViewModel extends BaseViewModel {
   String? get generateError => _generateError;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
+  String get searchQuery => _searchQuery;
 
   /// Total records reported by the API (not just what's been loaded so far).
   int _totalRecords = 0;
@@ -48,7 +50,10 @@ class ReportListViewModel extends BaseViewModel {
     setBusy();
     try {
       const requestedPage = 1;
-      final result = await repository.getReports(page: requestedPage);
+      final result = await repository.getReports(
+        page: requestedPage,
+        caseId: _searchQuery.trim().isEmpty ? null : _searchQuery.trim(),
+      );
       _all = result.items;
       // Track the page *we asked for*, not the server's echoed `currentPage`
       // — a backend that ignores/misreports that field would otherwise reset
@@ -73,7 +78,10 @@ class ReportListViewModel extends BaseViewModel {
     notifyListeners();
     final requestedPage = _page + 1;
     try {
-      final result = await repository.getReports(page: requestedPage);
+      final result = await repository.getReports(
+        page: requestedPage,
+        caseId: _searchQuery.trim().isEmpty ? null : _searchQuery.trim(),
+      );
       final seenIds = _all.map((r) => r.id).toSet();
       final newItems =
           result.items.where((r) => seenIds.add(r.id)).toList();
@@ -97,10 +105,31 @@ class ReportListViewModel extends BaseViewModel {
     notifyListeners();
   }
 
+  /// Deletes [report]'s underlying record and removes every entry sharing
+  /// its id from the list — all four report kinds can share the same
+  /// backend record, so one delete can remove more than the tapped tile.
+  /// Throws on failure; the View shows the message.
+  Future<void> deleteReport(GeneratedReport report) async {
+    await repository.deleteReport(report.id);
+    final removed = _all.where((r) => r.id == report.id).length;
+    _all = _all.where((r) => r.id != report.id).toList();
+    _totalRecords = (_totalRecords - removed).clamp(0, _totalRecords);
+    notifyListeners();
+  }
+
   void setKindFilter(ReportKind? value) {
     if (value == _kindFilter) return;
     _kindFilter = value;
     notifyListeners();
+  }
+
+  /// Searches by exact Case ID via the server (`/reports/list` with a
+  /// `case_id equals` filter), replacing the current page. An empty query
+  /// clears the filter and reloads the full list.
+  Future<void> search(String query) {
+    if (query == _searchQuery) return Future.value();
+    _searchQuery = query;
+    return load();
   }
 
   /// Generates a report and prepends it to the list. Returns `null` on failure

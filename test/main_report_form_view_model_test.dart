@@ -21,6 +21,7 @@ class _CapturingRepository implements ReportRepository {
   Future<PagedResult<GeneratedReport>> getReports({
     int page = 1,
     int limit = 20,
+    String? caseId,
   }) async =>
       const PagedResult(items: [], page: 1, totalPages: 1, totalRecords: 0);
 
@@ -71,6 +72,10 @@ class _CapturingRepository implements ReportRepository {
       linkedCasePaperFixture;
 
   @override
+  Future<CasePaper> fetchCasePaperSummary(String id) async =>
+      linkedCasePaperFixture;
+
+  @override
   Future<MobileReport> fetchMobileReportForEdit(String id) async =>
       throw UnimplementedError();
 
@@ -112,6 +117,9 @@ class _CapturingRepository implements ReportRepository {
   @override
   Future<List<CasePaperSearchResult>> searchCasePapers(String text) async =>
       throw UnimplementedError();
+
+  @override
+  Future<void> deleteReport(String id) async => throw UnimplementedError();
 }
 
 void main() {

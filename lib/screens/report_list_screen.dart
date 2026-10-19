@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/report_file_downloader.dart';
@@ -73,6 +76,11 @@ class ReportListScreen extends StatelessWidget {
                   children: [
                     Entrance(child: _SummaryBar(vm: vm)),
                     SizedBox(height: 14.sp(context)),
+                    // Entrance(
+                    //   delay: const Duration(milliseconds: 50),
+                    //   child: _SearchField(onChanged: vm.search),
+                    // ),
+                    // SizedBox(height: 12.sp(context)),
                     Entrance(
                       delay: const Duration(milliseconds: 70),
                       child: _KindFilterBar(
@@ -316,6 +324,65 @@ class _SummaryBar extends StatelessWidget {
   }
 }
 
+/// Debounced Case ID search — hits the server (`/reports/list` with a
+/// `case_id equals` filter) 400ms after the user stops typing, same debounce
+/// convention as [AppSearchDropdownField].
+// class _SearchField extends StatefulWidget {
+//   const _SearchField({required this.onChanged});
+//   final ValueChanged<String> onChanged;
+
+//   @override
+//   State<_SearchField> createState() => _SearchFieldState();
+// }
+
+// class _SearchFieldState extends State<_SearchField> {
+//   Timer? _debounce;
+
+//   @override
+//   void dispose() {
+//     _debounce?.cancel();
+//     super.dispose();
+//   }
+
+//   void _onChanged(String value) {
+//     _debounce?.cancel();
+//     _debounce = Timer(const Duration(milliseconds: 400), () {
+//       widget.onChanged(value);
+//     });
+//   }
+
+//   @override
+//   Widget build(BuildContext context) {
+//     final cosmic = CosmicTheme.of(context);
+//     return TextField(
+//       onChanged: _onChanged,
+//       keyboardType: TextInputType.number,
+//       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+//       style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
+//       cursorColor: AppColors.primary,
+//       decoration: InputDecoration(
+//         isDense: true,
+//         hintText: 'Search by Case ID',
+//         hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 14.sp(context)),
+//         prefixIcon: Icon(Icons.search, color: cosmic.textMuted, size: 20.sp(context)),
+//         filled: true,
+//         fillColor: Colors.white,
+//         contentPadding: EdgeInsets.symmetric(vertical: 14.sp(context)),
+//         enabledBorder: OutlineInputBorder(
+//           borderRadius: BorderRadius.circular(14),
+//           borderSide: BorderSide(color: cosmic.cardStroke),
+//         ),
+//         focusedBorder: OutlineInputBorder(
+//           borderRadius: BorderRadius.circular(14),
+//           borderSide: BorderSide(
+//             color: AppColors.primary.withValues(alpha: 0.7),
+//           ),
+//         ),
+//       ),
+//     );
+//   }
+// }
+
 class _KindFilterBar extends StatelessWidget {
   const _KindFilterBar({required this.selected, required this.onSelected});
   final ReportKind? selected;
@@ -454,15 +521,21 @@ class _ReportTile extends StatelessWidget {
                 Icons.visibility_outlined,
                 'View',
               ),
-              _reportActionMenuItem(
-                _ReportAction.edit,
-                Icons.edit_outlined,
-                'Edit',
-              ),
+              // _reportActionMenuItem(
+              //   _ReportAction.edit,
+              //   Icons.edit_outlined,
+              //   'Edit',
+              // ),
               _reportActionMenuItem(
                 _ReportAction.download,
                 Icons.download_outlined,
                 'Download',
+              ),
+              _reportActionMenuItem(
+                _ReportAction.delete,
+                Icons.delete_outline,
+                'Delete',
+                color: const Color(0xFFE0567B),
               ),
             ],
           ),
@@ -481,6 +554,56 @@ class _ReportTile extends StatelessWidget {
         _edit(context);
       case _ReportAction.download:
         _download(context);
+      case _ReportAction.delete:
+        _confirmDelete(context);
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete this report?'),
+        content: Text(
+          'This permanently deletes ${report.clientName}\'s ${report.title.toLowerCase()}. This can\'t be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Color(0xFFE0567B)),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await vm.deleteReport(report);
+      messenger.showSnackBar(
+        const SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primaryDark,
+          content: Text('Report deleted'),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.primaryDark,
+          content: Text(e is Exception
+              ? '$e'.replaceFirst('Exception: ', '')
+              : 'Could not delete the report.'),
+        ),
+      );
     }
   }
 
@@ -525,31 +648,38 @@ class _ReportTile extends StatelessWidget {
   }
 }
 
-enum _ReportAction { view, edit, download }
+enum _ReportAction { view, edit, download, delete }
 
 PopupMenuItem<_ReportAction> _reportActionMenuItem(
   _ReportAction action,
   IconData icon,
-  String label,
-) {
+  String label, {
+  Color? color,
+}) {
   return PopupMenuItem<_ReportAction>(
     value: action,
-    child: _ReportActionRow(icon: icon, label: label),
+    child: _ReportActionRow(icon: icon, label: label, color: color),
   );
 }
 
 class _ReportActionRow extends StatelessWidget {
-  const _ReportActionRow({required this.icon, required this.label});
+  const _ReportActionRow({
+    required this.icon,
+    required this.label,
+    this.color,
+  });
   final IconData icon;
   final String label;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
+    final tint = color ?? AppColors.primary;
     return Row(
       children: [
-        Icon(icon, size: 18.sp(context), color: AppColors.primary),
+        Icon(icon, size: 18.sp(context), color: tint),
         SizedBox(width: 10.sp(context)),
-        Text(label, style: TextStyle(fontSize: 13.5.sp(context), color: Colors.black)),
+        Text(label, style: TextStyle(fontSize: 13.5.sp(context), color: color ?? Colors.black)),
       ],
     );
   }
