@@ -60,7 +60,10 @@ class MiniReport {
   }
 
   /// (Mulank, Bhagyank, Destiny) — reuses the Case Paper reduction.
-  (int, int, int) get numerology =>
-      CasePaper(name: name, surname: surname, dateOfBirth: dateOfBirth)
-          .numerology;
+  (int, int, int) get numerology => CasePaper(
+        name: name,
+        surname: surname,
+        dateOfBirth: dateOfBirth,
+        gender: gender,
+      ).numerology;
 }

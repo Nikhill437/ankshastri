@@ -36,7 +36,10 @@ InputDecoration appFieldDecoration(
       vertical: 12.sp(context),
     ),
     hintStyle: TextStyle(color: cosmic.textMuted, fontSize: 13.sp(context)),
-    errorStyle: TextStyle(color: const Color(0xFFE0567B), fontSize: 11.5.sp(context)),
+    errorStyle: TextStyle(
+      color: const Color(0xFFE0567B),
+      fontSize: 11.5.sp(context),
+    ),
     enabledBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
       borderSide: BorderSide(color: cosmic.cardStroke),
@@ -57,7 +60,12 @@ InputDecoration appFieldDecoration(
 }
 
 class FieldLabel extends StatelessWidget {
-  const FieldLabel(this.text, {super.key, this.required = false, this.trailing});
+  const FieldLabel(
+    this.text, {
+    super.key,
+    this.required = false,
+    this.trailing,
+  });
   final String text;
   final bool required;
   final Widget? trailing;
@@ -86,10 +94,7 @@ class FieldLabel extends StatelessWidget {
                   : null,
             ),
           ),
-          if (trailing != null) ...[
-            SizedBox(width: 8.sp(context)),
-            trailing!,
-          ],
+          if (trailing != null) ...[SizedBox(width: 8.sp(context)), trailing!],
         ],
       ),
     );
@@ -115,7 +120,9 @@ class _NameNumberBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: 7.sp(context), vertical: 2.sp(context)),
+        horizontal: 7.sp(context),
+        vertical: 2.sp(context),
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
         gradient: AppColors.primaryGradient,
@@ -184,7 +191,11 @@ class AppTextField extends StatelessWidget {
             inputFormatters: inputFormatters,
             cursorColor: AppColors.primary,
             style: TextStyle(color: Colors.black, fontSize: 14.sp(context)),
-            decoration: appFieldDecoration(context, hint: hint, errorText: errorText),
+            decoration: appFieldDecoration(
+              context,
+              hint: hint,
+              errorText: errorText,
+            ),
           ),
         ],
       ),
@@ -196,8 +207,7 @@ class AppTextField extends StatelessWidget {
 /// birth hasn't occurred yet this year counts one year less.
 int _ageFor(DateTime dob, DateTime now) {
   var age = now.year - dob.year;
-  if (now.month < dob.month ||
-      (now.month == dob.month && now.day < dob.day)) {
+  if (now.month < dob.month || (now.month == dob.month && now.day < dob.day)) {
     age--;
   }
   return age;
@@ -213,7 +223,9 @@ class _TextBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-          horizontal: 7.sp(context), vertical: 2.sp(context)),
+        horizontal: 7.sp(context),
+        vertical: 2.sp(context),
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(10),
         gradient: AppColors.primaryGradient,
@@ -230,7 +242,49 @@ class _TextBadge extends StatelessWidget {
   }
 }
 
-class AppDateField extends StatelessWidget {
+/// Inserts '/' after the 2nd and 4th digit as the user types, formatting a
+/// digits-only date entry as `dd/mm/yyyy` live.
+class _DateSlashFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length > 8) digits = digits.substring(0, 8);
+    final buffer = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      buffer.write(digits[i]);
+      if (i == 1 || i == 3) buffer.write('/');
+    }
+    return TextEditingValue(
+      text: buffer.toString(),
+      selection: TextSelection.collapsed(offset: buffer.length),
+    );
+  }
+}
+
+/// Parses a completed `dd/mm/yyyy` entry, or `null` if it isn't a real date.
+DateTime? _parseTypedDate(String text) {
+  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(text);
+  if (match == null) return null;
+  final day = int.parse(match.group(1)!);
+  final month = int.parse(match.group(2)!);
+  final year = int.parse(match.group(3)!);
+  if (month < 1 || month > 12) return null;
+  final date = DateTime(year, month, day);
+  if (date.year != year || date.month != month || date.day != day) {
+    return null;
+  }
+  return date;
+}
+
+String _formatDDMMYYYY(DateTime? date) => date == null
+    ? ''
+    : '${date.day.toString().padLeft(2, '0')}/'
+          '${date.month.toString().padLeft(2, '0')}/${date.year}';
+
+class AppDateField extends StatefulWidget {
   const AppDateField({
     super.key,
     required this.label,
@@ -260,13 +314,68 @@ class AppDateField extends StatelessWidget {
   final bool showAge;
 
   @override
+  State<AppDateField> createState() => _AppDateFieldState();
+}
+
+class _AppDateFieldState extends State<AppDateField> {
+  late final TextEditingController _controller =
+      TextEditingController(text: _formatDDMMYYYY(widget.value));
+
+  @override
+  void didUpdateWidget(covariant AppDateField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value == oldWidget.value) return;
+    final formatted = _formatDDMMYYYY(widget.value);
+    if (formatted != _controller.text) {
+      _controller.value = TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openPicker() async {
+    final maxDate = widget.lastSelectableDate ?? DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: widget.value ?? maxDate,
+      firstDate: DateTime(1930),
+      lastDate: maxDate,
+      // The built-in keyboard-entry mode is disabled — typing is handled
+      // directly in the field below instead, so there's no second, easily
+      // mis-themed text input to keep readable.
+      initialEntryMode: DatePickerEntryMode.calendarOnly,
+      builder: (context, child) => Theme(
+        data: ThemeData.light().copyWith(
+          colorScheme: const ColorScheme.light(primary: AppColors.primary),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null) widget.onChanged(picked);
+  }
+
+  void _onTextChanged(String text) {
+    if (text.length != 10) return;
+    final parsed = _parseTypedDate(text);
+    if (parsed == null) return;
+    final maxDate = widget.lastSelectableDate ?? DateTime.now();
+    if (parsed.isBefore(DateTime(1930)) || parsed.isAfter(maxDate)) return;
+    widget.onChanged(parsed);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final cosmic = CosmicTheme.of(context);
-    final text = value == null
-        ? hint
-        : '${value!.day.toString().padLeft(2, '0')}/'
-              '${value!.month.toString().padLeft(2, '0')}/${value!.year}';
-    final age = showAge && value != null ? _ageFor(value!, DateTime.now()) : null;
+    final age = widget.showAge && widget.value != null
+        ? _ageFor(widget.value!, DateTime.now())
+        : null;
 
     return Padding(
       padding: EdgeInsets.only(bottom: 16.sp(context)),
@@ -274,53 +383,37 @@ class AppDateField extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           FieldLabel(
-            label,
-            required: required,
-            trailing: age == null ? null : _TextBadge(text: '($age/${age + 1})'),
+            widget.label,
+            required: widget.required,
+            trailing: age == null
+                ? null
+                : _TextBadge(text: '($age/${age + 1})'),
           ),
-          InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: () async {
-              final maxDate = lastSelectableDate ?? DateTime.now();
-              final picked = await showDatePicker(
-                context: context,
-                initialDate: value ?? maxDate,
-                firstDate: DateTime(1930),
-                lastDate: maxDate,
-                builder: (context, child) => Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: const ColorScheme.light(
-                      primary: AppColors.primary,
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              _DateSlashFormatter(),
+            ],
+            onChanged: _onTextChanged,
+            cursorColor: AppColors.primary,
+            style: TextStyle(fontSize: 14.sp(context), color: Colors.black),
+            decoration:
+                appFieldDecoration(
+                  context,
+                  hint: widget.hint,
+                  errorText: widget.errorText,
+                ).copyWith(
+                  suffixIcon: IconButton(
+                    onPressed: _openPicker,
+                    icon: Icon(
+                      Icons.calendar_today_outlined,
+                      size: 17.sp(context),
+                      color: cosmic.textMuted,
                     ),
                   ),
-                  child: child!,
                 ),
-              );
-              if (picked != null) onChanged(picked);
-            },
-            child: InputDecorator(
-              decoration: appFieldDecoration(context, errorText: errorText),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      text,
-                      style: TextStyle(
-                        fontSize: 14.sp(context),
-                        color: value == null
-                            ? cosmic.textMuted
-                            : cosmic.textPrimary,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    Icons.calendar_today_outlined,
-                    size: 17.sp(context),
-                    color: cosmic.textMuted,
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
@@ -372,13 +465,19 @@ class AppDropdownField<T> extends StatelessWidget {
             decoration: appFieldDecoration(context, errorText: errorText),
             hint: Text(
               hint,
-              style: TextStyle(color: cosmic.textMuted, fontSize: 14.sp(context)),
+              style: TextStyle(
+                color: cosmic.textMuted,
+                fontSize: 14.sp(context),
+              ),
             ),
             dropdownColor: cosmic.isLight
                 ? const Color(0xFFF3EAFB)
                 : AppColors.cardTop,
             icon: Icon(Icons.keyboard_arrow_down, color: cosmic.textMuted),
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
+            style: TextStyle(
+              color: cosmic.textPrimary,
+              fontSize: 14.sp(context),
+            ),
             items: [
               for (final item in items)
                 DropdownMenuItem<T>(
@@ -433,10 +532,10 @@ class AppSearchDropdownField<T> extends StatefulWidget {
       _AppSearchDropdownFieldState<T>();
 }
 
-class _AppSearchDropdownFieldState<T>
-    extends State<AppSearchDropdownField<T>> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.selectedLabel ?? '');
+class _AppSearchDropdownFieldState<T> extends State<AppSearchDropdownField<T>> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.selectedLabel ?? '',
+  );
   final FocusNode _focusNode = FocusNode();
   Timer? _debounce;
   List<T> _results = [];
@@ -499,22 +598,27 @@ class _AppSearchDropdownFieldState<T>
             onChanged: _onChanged,
             cursorColor: AppColors.primary,
             style: TextStyle(color: Colors.black, fontSize: 14.sp(context)),
-            decoration: appFieldDecoration(
-              context,
-              hint: widget.hint,
-              errorText: widget.errorText,
-            ).copyWith(
-              suffixIcon: _loading
-                  ? Padding(
-                      padding: EdgeInsets.all(14.sp(context)),
-                      child: const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : Icon(Icons.search, size: 18.sp(context), color: cosmic.textMuted),
-            ),
+            decoration:
+                appFieldDecoration(
+                  context,
+                  hint: widget.hint,
+                  errorText: widget.errorText,
+                ).copyWith(
+                  suffixIcon: _loading
+                      ? Padding(
+                          padding: EdgeInsets.all(14.sp(context)),
+                          child: const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : Icon(
+                          Icons.search,
+                          size: 18.sp(context),
+                          color: cosmic.textMuted,
+                        ),
+                ),
           ),
           if (_results.isNotEmpty)
             Container(
@@ -522,8 +626,9 @@ class _AppSearchDropdownFieldState<T>
               constraints: BoxConstraints(maxHeight: 220.sp(context)),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color:
-                    cosmic.isLight ? const Color(0xFFF3EAFB) : AppColors.cardTop,
+                color: cosmic.isLight
+                    ? const Color(0xFFF3EAFB)
+                    : AppColors.cardTop,
                 border: Border.all(color: cosmic.cardStroke),
               ),
               child: ListView.separated(
@@ -538,7 +643,10 @@ class _AppSearchDropdownFieldState<T>
                     dense: true,
                     title: Text(
                       widget.itemLabel(item),
-                      style: TextStyle(color: cosmic.textPrimary, fontSize: 13.5.sp(context)),
+                      style: TextStyle(
+                        color: cosmic.textPrimary,
+                        fontSize: 13.5.sp(context),
+                      ),
                     ),
                     onTap: () => _select(item),
                   );
@@ -602,7 +710,10 @@ class AppDropdownMultiSelectField<T> extends StatelessWidget {
                       hint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14.sp(context), color: cosmic.textMuted),
+                      style: TextStyle(
+                        fontSize: 14.sp(context),
+                        color: cosmic.textMuted,
+                      ),
                     ),
                   ),
                   Icon(Icons.keyboard_arrow_down, color: cosmic.textMuted),
@@ -694,12 +805,16 @@ class _DropdownMultiSelectSheetState<T>
     final filtered = query.isEmpty
         ? widget.items
         : widget.items
-            .where((i) => widget.itemLabel(i).toLowerCase().contains(query))
-            .toList();
+              .where((i) => widget.itemLabel(i).toLowerCase().contains(query))
+              .toList();
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16.sp(context), 8.sp(context), 16.sp(context), 20.sp(context)),
+        16.sp(context),
+        8.sp(context),
+        16.sp(context),
+        20.sp(context),
+      ),
       child: GlassCard(
         blur: 22,
         child: SizedBox(
@@ -742,10 +857,14 @@ class _DropdownMultiSelectSheetState<T>
                 onChanged: (v) => setState(() => _query = v),
                 cursorColor: AppColors.primary,
                 style: TextStyle(color: Colors.black, fontSize: 14.sp(context)),
-                decoration:
-                    appFieldDecoration(context, hint: 'Search…').copyWith(
-                  suffixIcon: Icon(Icons.search, size: 18.sp(context), color: cosmic.textMuted),
-                ),
+                decoration: appFieldDecoration(context, hint: 'Search…')
+                    .copyWith(
+                      suffixIcon: Icon(
+                        Icons.search,
+                        size: 18.sp(context),
+                        color: cosmic.textMuted,
+                      ),
+                    ),
               ),
               SizedBox(height: 8.sp(context)),
               Expanded(
@@ -754,7 +873,9 @@ class _DropdownMultiSelectSheetState<T>
                         child: Text(
                           'No matches',
                           style: TextStyle(
-                              color: cosmic.textMuted, fontSize: 12.5.sp(context)),
+                            color: cosmic.textMuted,
+                            fontSize: 12.5.sp(context),
+                          ),
                         ),
                       )
                     : ListView.separated(
@@ -767,7 +888,9 @@ class _DropdownMultiSelectSheetState<T>
                           return InkWell(
                             onTap: () => _toggle(item),
                             child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 10.sp(context)),
+                              padding: EdgeInsets.symmetric(
+                                vertical: 10.sp(context),
+                              ),
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -840,7 +963,9 @@ class AppMultiSelectField<T> extends StatelessWidget {
             padding: EdgeInsets.all(10.sp(context)),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              color: Colors.white.withValues(alpha: cosmic.isLight ? 0.55 : 0.06),
+              color: Colors.white.withValues(
+                alpha: cosmic.isLight ? 0.55 : 0.06,
+              ),
               border: Border.all(color: cosmic.cardStroke),
             ),
             child: Wrap(
@@ -888,7 +1013,9 @@ class _MultiSelectChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
         padding: EdgeInsets.symmetric(
-            horizontal: 14.sp(context), vertical: 8.sp(context)),
+          horizontal: 14.sp(context),
+          vertical: 8.sp(context),
+        ),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           gradient: selected ? AppColors.primaryGradient : null,
@@ -963,7 +1090,10 @@ class AppToggleRow extends StatelessWidget {
                 if (subtitle != null)
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 11.sp(context), color: cosmic.textMuted),
+                    style: TextStyle(
+                      fontSize: 11.sp(context),
+                      color: cosmic.textMuted,
+                    ),
                   ),
               ],
             ),
@@ -987,12 +1117,19 @@ class FormErrorText extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(Icons.error_outline, color: const Color(0xFFE0567B), size: 18.sp(context)),
+        Icon(
+          Icons.error_outline,
+          color: const Color(0xFFE0567B),
+          size: 18.sp(context),
+        ),
         SizedBox(width: 8.sp(context)),
         Expanded(
           child: Text(
             message,
-            style: TextStyle(color: const Color(0xFFE0567B), fontSize: 12.5.sp(context)),
+            style: TextStyle(
+              color: const Color(0xFFE0567B),
+              fontSize: 12.5.sp(context),
+            ),
           ),
         ),
       ],
@@ -1102,7 +1239,10 @@ class RepeatableSection extends StatelessWidget {
             padding: EdgeInsets.only(bottom: 8.sp(context)),
             child: Text(
               helperText!,
-              style: TextStyle(color: const Color(0xFFE0567B), fontSize: 11.5.sp(context)),
+              style: TextStyle(
+                color: const Color(0xFFE0567B),
+                fontSize: 11.5.sp(context),
+              ),
             ),
           ),
       ],
@@ -1191,7 +1331,10 @@ class _CollapsibleSectionState extends State<CollapsibleSection> {
             firstChild: const SizedBox(width: double.infinity),
             secondChild: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [SizedBox(height: 6.sp(context)), ...widget.children],
+              children: [
+                SizedBox(height: 6.sp(context)),
+                ...widget.children,
+              ],
             ),
             crossFadeState: _open
                 ? CrossFadeState.showSecond
@@ -1368,19 +1511,24 @@ class TemplateGallery extends StatelessWidget {
                     fit: BoxFit.cover,
                     loadingBuilder: (context, child, progress) =>
                         progress == null
-                            ? child
-                            : Center(
-                                child: SizedBox(
-                                  width: 20.sp(context),
-                                  height: 20.sp(context),
-                                  child: const CircularProgressIndicator(
-                                      strokeWidth: 2, color: AppColors.primary),
-                                ),
+                        ? child
+                        : Center(
+                            child: SizedBox(
+                              width: 20.sp(context),
+                              height: 20.sp(context),
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primary,
                               ),
+                            ),
+                          ),
                     errorBuilder: (context, error, stackTrace) => Container(
                       color: cosmic.cardStroke.withValues(alpha: 0.3),
-                      child: Icon(Icons.broken_image_outlined,
-                          color: cosmic.textMuted, size: 22.sp(context)),
+                      child: Icon(
+                        Icons.broken_image_outlined,
+                        color: cosmic.textMuted,
+                        size: 22.sp(context),
+                      ),
                     ),
                   ),
                   if (isSelected)
@@ -1390,7 +1538,11 @@ class TemplateGallery extends StatelessWidget {
                       child: CircleAvatar(
                         radius: 11.sp(context),
                         backgroundColor: AppColors.primary,
-                        child: Icon(Icons.check, size: 14.sp(context), color: Colors.white),
+                        child: Icon(
+                          Icons.check,
+                          size: 14.sp(context),
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                 ],

@@ -44,8 +44,12 @@ class MiniReportFormViewModel extends BaseViewModel {
 
   (int, int, int)? get numerology => dateOfBirth == null
       ? null
-      : MiniReport(name: name, surname: surname, dateOfBirth: dateOfBirth!)
-          .numerology;
+      : MiniReport(
+          name: name,
+          surname: surname,
+          dateOfBirth: dateOfBirth!,
+          gender: gender,
+        ).numerology;
 
   void setName(String v) => _touch(() => name = v);
   void setMiddleName(String v) => _touch(() => middleName = v);

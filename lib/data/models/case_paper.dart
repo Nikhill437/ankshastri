@@ -103,8 +103,14 @@ class CasePaper {
   }
 
   /// (Mulank, Bhagyank, Destiny) — classic numerology reductions of the DOB.
-  /// Destiny is Bhagyank's English name, so both reduce the full day +
-  /// month + year digit sum; only Mulank reduces the day alone.
+  /// Mulank reduces the day alone; Bhagyank reduces the full day + month +
+  /// year digit sum. Destiny is the Kua Number (Feng Shui life number) —
+  /// derived from birth year and gender alone, not the day or month, per
+  /// the standard formula: digit-root the last two year digits, then for a
+  /// male subtract that from 9 (10 if born before 2000, with 0 treated as
+  /// 9), or for a female add 6 (5 if born before 2000) and reduce. The
+  /// result is shown negative for a male per this app's convention (e.g.
+  /// 2016 → year-root 7 → male 9−7=2 → "−2"; female 7+6=13 → reduce → "4").
   (int, int, int) get numerology {
     int reduce(int n) {
       while (n > 9) {
@@ -115,7 +121,20 @@ class CasePaper {
 
     final m = reduce(dateOfBirth.day);
     final b = reduce(dateOfBirth.day + dateOfBirth.month + dateOfBirth.year);
-    return (m, b, b);
+
+    final lastTwoYearDigits = dateOfBirth.year % 100;
+    final yearRoot =
+        reduce((lastTwoYearDigits ~/ 10) + (lastTwoYearDigits % 10));
+    final bornAfter1999 = dateOfBirth.year >= 2000;
+
+    if (gender != Gender.male) {
+      final female = reduce((bornAfter1999 ? 6 : 5) + yearRoot);
+      return (m, b, female);
+    }
+
+    final rawMale = (bornAfter1999 ? 9 : 10) - yearRoot;
+    final male = reduce(rawMale == 0 ? 9 : rawMale);
+    return (m, b, -male);
   }
 }
 

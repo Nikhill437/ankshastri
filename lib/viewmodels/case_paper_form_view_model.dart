@@ -43,8 +43,12 @@ class CasePaperFormViewModel extends BaseViewModel {
   /// (Mulank, Bhagyank, Destiny) once a DOB is picked, else null.
   (int, int, int)? get numerology => dateOfBirth == null
       ? null
-      : CasePaper(name: name, surname: surname, dateOfBirth: dateOfBirth!)
-          .numerology;
+      : CasePaper(
+          name: name,
+          surname: surname,
+          dateOfBirth: dateOfBirth!,
+          gender: gender,
+        ).numerology;
 
   // --- Field mutations ------------------------------------------------
   void setName(String v) => _touch(() => name = v);
