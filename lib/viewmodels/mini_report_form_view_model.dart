@@ -81,10 +81,10 @@ class MiniReportFormViewModel extends BaseViewModel {
   void setFrontCoverLayout(int i) => _set(() => frontCoverLayout = i);
   void setBorderLayout(int i) => _set(() => borderLayout = i);
 
-  void _touch(void Function() mutate) {
-    mutate();
-    if (hasError) setIdle();
-  }
+  /// Live-updates derived display (e.g. the Chaldean name-number badge) on
+  /// every keystroke, same as [_set] — text fields don't get a cheaper path
+  /// because their badges must react without delay.
+  void _touch(void Function() mutate) => _set(mutate);
 
   void _set(void Function() mutate) {
     mutate();

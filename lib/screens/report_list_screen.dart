@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show FilteringTextInputFormatter;
 import 'package:respix/respix.dart';
 import '../core/locator.dart';
 import '../core/report_file_downloader.dart';
@@ -44,15 +43,15 @@ class ReportListScreen extends StatelessWidget {
         return Scaffold(
           extendBodyBehindAppBar: true,
           appBar: AppBar(
-            iconTheme: const IconThemeData(
-    color: Colors.black,
-  ),
+            iconTheme: const IconThemeData(color: Colors.black),
             title: ShaderMask(
               shaderCallback: (r) => AppColors.primaryGradient.createShader(r),
               child: const Text(
                 'Generate Reports',
                 style: TextStyle(
-                    fontWeight: FontWeight.w700, color: Colors.white),
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
               ),
             ),
           ),
@@ -102,7 +101,9 @@ class ReportListScreen extends StatelessWidget {
 
   /// Pick a report type, then open its full form screen.
   Future<void> _openCreateFlow(
-      BuildContext context, ReportListViewModel vm) async {
+    BuildContext context,
+    ReportListViewModel vm,
+  ) async {
     final kind = await showModalBottomSheet<ReportKind>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -139,8 +140,7 @@ class ReportListScreen extends StatelessWidget {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primaryDark,
-          content:
-              Text('${report.title} generated for ${report.clientName}'),
+          content: Text('${report.title} generated for ${report.clientName}'),
         ),
       );
     }
@@ -155,7 +155,11 @@ class _KindChooserSheet extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16.sp(context), 8.sp(context), 16.sp(context), 20.sp(context)),
+        16.sp(context),
+        8.sp(context),
+        16.sp(context),
+        20.sp(context),
+      ),
       child: GlassCard(
         blur: 22,
         child: Column(
@@ -190,8 +194,7 @@ class _KindChooserSheet extends StatelessWidget {
     );
   }
 
-  Widget _kindRow(
-      BuildContext context, CosmicTheme cosmic, ReportKind kind) {
+  Widget _kindRow(BuildContext context, CosmicTheme cosmic, ReportKind kind) {
     final (icon, accent) = reportStyle(kind);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -205,10 +208,12 @@ class _KindChooserSheet extends StatelessWidget {
               width: 38.sp(context),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(11),
-                gradient: LinearGradient(colors: [
-                  accent.withValues(alpha: 0.9),
-                  accent.withValues(alpha: 0.4),
-                ]),
+                gradient: LinearGradient(
+                  colors: [
+                    accent.withValues(alpha: 0.9),
+                    accent.withValues(alpha: 0.4),
+                  ],
+                ),
               ),
               child: Icon(icon, color: Colors.white, size: 19.sp(context)),
             ),
@@ -287,7 +292,9 @@ class _SummaryBar extends StatelessWidget {
     final cosmic = CosmicTheme.of(context);
     return GlassCard(
       padding: EdgeInsets.symmetric(
-          horizontal: 20.sp(context), vertical: 16.sp(context)),
+        horizontal: 20.sp(context),
+        vertical: 16.sp(context),
+      ),
       child: Row(
         children: [
           _metric(context, cosmic, '${vm.totalCount}', 'Total reports'),
@@ -299,14 +306,22 @@ class _SummaryBar extends StatelessWidget {
           // ),
           // _metric(context, cosmic, '${vm.readyCount}', 'Ready'),
           const Spacer(),
-          Icon(Icons.folder_copy_rounded,
-              color: AppColors.primary, size: 26.sp(context)),
+          Icon(
+            Icons.folder_copy_rounded,
+            color: AppColors.primary,
+            size: 26.sp(context),
+          ),
         ],
       ),
     );
   }
 
-  Widget _metric(BuildContext context, CosmicTheme cosmic, String value, String label) {
+  Widget _metric(
+    BuildContext context,
+    CosmicTheme cosmic,
+    String value,
+    String label,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -318,7 +333,10 @@ class _SummaryBar extends StatelessWidget {
             color: cosmic.textPrimary,
           ),
         ),
-        Text(label, style: TextStyle(fontSize: 11.sp(context), color: cosmic.textMuted)),
+        Text(
+          label,
+          style: TextStyle(fontSize: 11.sp(context), color: cosmic.textMuted),
+        ),
       ],
     );
   }
@@ -400,14 +418,15 @@ class _KindFilterBar extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 160),
             padding: EdgeInsets.symmetric(
-                horizontal: 14.sp(context), vertical: 7.sp(context)),
+              horizontal: 14.sp(context),
+              vertical: 7.sp(context),
+            ),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
               gradient: active ? AppColors.primaryGradient : null,
               color: active
                   ? null
-                  : Colors.white
-                      .withValues(alpha: cosmic.isLight ? 0.5 : 0.05),
+                  : Colors.white.withValues(alpha: cosmic.isLight ? 0.5 : 0.05),
               border: Border.all(
                 color: active ? Colors.transparent : cosmic.cardStroke,
               ),
@@ -452,7 +471,9 @@ class _ReportTile extends StatelessWidget {
 
     return GlassCard(
       padding: EdgeInsets.symmetric(
-          horizontal: 14.sp(context), vertical: 14.sp(context)),
+        horizontal: 14.sp(context),
+        vertical: 14.sp(context),
+      ),
       onTap: () {},
       child: Row(
         children: [
@@ -491,7 +512,10 @@ class _ReportTile extends StatelessWidget {
                   // ·  ${report.pages} pages',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11.5.sp(context), color: cosmic.textMuted),
+                  style: TextStyle(
+                    fontSize: 11.5.sp(context),
+                    color: cosmic.textMuted,
+                  ),
                 ),
                 // SizedBox(height: 6.sp(context)),
                 // Row(
@@ -548,7 +572,9 @@ class _ReportTile extends StatelessWidget {
     switch (action) {
       case _ReportAction.view:
         Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ReportPdfViewerScreen(report: report)),
+          MaterialPageRoute(
+            builder: (_) => ReportPdfViewerScreen(report: report),
+          ),
         );
       case _ReportAction.edit:
         _edit(context);
@@ -599,9 +625,11 @@ class _ReportTile extends StatelessWidget {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primaryDark,
-          content: Text(e is Exception
-              ? '$e'.replaceFirst('Exception: ', '')
-              : 'Could not delete the report.'),
+          content: Text(
+            e is Exception
+                ? '$e'.replaceFirst('Exception: ', '')
+                : 'Could not delete the report.',
+          ),
         ),
       );
     }
@@ -614,9 +642,9 @@ class _ReportTile extends StatelessWidget {
       ReportKind.mini => MiniReportScreen(editId: report.id),
       ReportKind.main => MainReportScreen(editId: report.id),
     };
-    final updated = await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    final updated = await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => screen));
     if (updated != null) vm.refresh();
   }
 
@@ -639,9 +667,11 @@ class _ReportTile extends StatelessWidget {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.primaryDark,
-          content: Text(e is Exception
-              ? '$e'.replaceFirst('Exception: ', '')
-              : 'Could not prepare the report.'),
+          content: Text(
+            e is Exception
+                ? '$e'.replaceFirst('Exception: ', '')
+                : 'Could not prepare the report.',
+          ),
         ),
       );
     }
@@ -663,11 +693,7 @@ PopupMenuItem<_ReportAction> _reportActionMenuItem(
 }
 
 class _ReportActionRow extends StatelessWidget {
-  const _ReportActionRow({
-    required this.icon,
-    required this.label,
-    this.color,
-  });
+  const _ReportActionRow({required this.icon, required this.label, this.color});
   final IconData icon;
   final String label;
   final Color? color;
@@ -679,7 +705,13 @@ class _ReportActionRow extends StatelessWidget {
       children: [
         Icon(icon, size: 18.sp(context), color: tint),
         SizedBox(width: 10.sp(context)),
-        Text(label, style: TextStyle(fontSize: 13.5.sp(context), color: color ?? Colors.black)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 13.5.sp(context),
+            color: color ?? Colors.black,
+          ),
+        ),
       ],
     );
   }
@@ -716,7 +748,6 @@ class _ReportActionRow extends StatelessWidget {
 //     );
 //   }
 // }
-
 
 class _CenteredMessage extends StatelessWidget {
   const _CenteredMessage({
@@ -756,7 +787,10 @@ class _CenteredMessage extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5.sp(context), color: cosmic.textMuted),
+              style: TextStyle(
+                fontSize: 12.5.sp(context),
+                color: cosmic.textMuted,
+              ),
             ),
             if (actionLabel != null) ...[
               SizedBox(height: 18.sp(context)),
@@ -766,7 +800,9 @@ class _CenteredMessage extends StatelessWidget {
                   foregroundColor: Colors.white,
                   backgroundColor: AppColors.primary,
                   padding: EdgeInsets.symmetric(
-                      horizontal: 22.sp(context), vertical: 10.sp(context)),
+                    horizontal: 22.sp(context),
+                    vertical: 10.sp(context),
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -783,11 +819,11 @@ class _CenteredMessage extends StatelessWidget {
 
 /// Icon + accent colour for each report type. Shared with the dashboard's cards.
 (IconData, Color) reportStyle(ReportKind kind) => switch (kind) {
-      ReportKind.casePaper => (Icons.description_outlined, AppColors.magenta),
-      ReportKind.mobile => (Icons.smartphone_outlined, AppColors.violet),
-      ReportKind.mini => (Icons.auto_graph_outlined, AppColors.gold),
-      ReportKind.main => (Icons.workspace_premium_outlined, AppColors.pink),
-    };
+  ReportKind.casePaper => (Icons.description_outlined, AppColors.magenta),
+  ReportKind.mobile => (Icons.smartphone_outlined, AppColors.violet),
+  ReportKind.mini => (Icons.auto_graph_outlined, AppColors.gold),
+  ReportKind.main => (Icons.workspace_premium_outlined, AppColors.pink),
+};
 
 // String _relativeTime(DateTime time) {
 //   final diff = DateTime.now().difference(time);

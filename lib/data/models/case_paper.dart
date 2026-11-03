@@ -103,6 +103,8 @@ class CasePaper {
   }
 
   /// (Mulank, Bhagyank, Destiny) — classic numerology reductions of the DOB.
+  /// Destiny is Bhagyank's English name, so both reduce the full day +
+  /// month + year digit sum; only Mulank reduces the day alone.
   (int, int, int) get numerology {
     int reduce(int n) {
       while (n > 9) {
@@ -113,8 +115,7 @@ class CasePaper {
 
     final m = reduce(dateOfBirth.day);
     final b = reduce(dateOfBirth.day + dateOfBirth.month + dateOfBirth.year);
-    final d = reduce(dateOfBirth.month + dateOfBirth.year);
-    return (m, b, d);
+    return (m, b, b);
   }
 }
 
