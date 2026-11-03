@@ -4,7 +4,9 @@
         android:label="ankshastri"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
         <!-- usesCleartextTraffic is enabled so the app can reach the local
              http:// test API. Remove it (or scope it via a network security
              config) for production, which should be https:// only. -->

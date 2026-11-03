@@ -251,6 +251,17 @@ class _DateSlashFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     var digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    // Backspacing over an auto-inserted '/' only removes that separator,
+    // leaving the digit count unchanged — which would otherwise make this
+    // formatter reinsert the same '/' right back, so backspace would
+    // visibly do nothing. Treat that as deleting the digit before it too.
+    final isDeletion = newValue.text.length < oldValue.text.length;
+    if (isDeletion && digits.isNotEmpty) {
+      final oldDigits = oldValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+      if (digits.length == oldDigits.length) {
+        digits = digits.substring(0, digits.length - 1);
+      }
+    }
     if (digits.length > 8) digits = digits.substring(0, 8);
     final buffer = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
