@@ -196,4 +196,19 @@ void main() {
     vm.removeMobileNumber(0);
     expect(vm.mobileNumbers.length, 1);
   });
+
+  test('mobile numbers cap at 5, and removing one allows adding again', () {
+    final vm = MobileReportFormViewModel(repository: _CapturingRepository());
+    for (var i = 0; i < 10; i++) {
+      vm.addMobileNumber();
+    }
+    expect(vm.mobileNumbers.length, 5);
+
+    vm.removeMobileNumber(0);
+    expect(vm.mobileNumbers.length, 4);
+    vm.addMobileNumber();
+    expect(vm.mobileNumbers.length, 5);
+    vm.addMobileNumber();
+    expect(vm.mobileNumbers.length, 5);
+  });
 }

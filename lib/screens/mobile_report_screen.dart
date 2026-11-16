@@ -126,6 +126,7 @@ class _MobileReportScreenState extends State<MobileReportScreen> {
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
                       inputFormatters: _mobileNumberOnly,
+                      maxItems: 5,
                       helperText: vm.hasError && vm.erroredField == 'mobileNumbers'
                           ? vm.errorMessage
                           : null,

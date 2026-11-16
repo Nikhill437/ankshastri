@@ -41,7 +41,8 @@ class MobileReportFormViewModel extends BaseViewModel {
   void setMobileNumber(int i, String v) => _touch(() => mobileNumbers[i] = v);
   void setLanguageType(Language? v) => _set(() => languageType = v);
 
-  void addMobileNumber() => _set(() => mobileNumbers.add(''));
+  void addMobileNumber() =>
+      _set(() => mobileNumbers.length < 5 ? mobileNumbers.add('') : null);
   void removeMobileNumber(int i) => _set(() {
         mobileNumbers.removeAt(i);
         if (mobileNumbers.isEmpty) mobileNumbers.add('');

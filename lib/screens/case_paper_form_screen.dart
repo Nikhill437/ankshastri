@@ -139,6 +139,7 @@ class _CasePaperFormScreenState extends State<CasePaperFormScreen> {
                       onChanged: vm.setChallenge,
                       onAdd: vm.addChallenge,
                       onRemove: vm.removeChallenge,
+                      maxItems: 5,
                       helperText: vm.hasError && vm.erroredField == 'challenges'
                           ? vm.errorMessage
                           : null,
@@ -155,6 +156,7 @@ class _CasePaperFormScreenState extends State<CasePaperFormScreen> {
                       onAdd: vm.addBusinessName,
                       onRemove: vm.removeBusinessName,
                       showNameNumber: true,
+                      maxItems: 5,
                     ),
                   ),
                   SizedBox(height: 14.sp(context)),
@@ -170,6 +172,7 @@ class _CasePaperFormScreenState extends State<CasePaperFormScreen> {
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
                       inputFormatters: _mobileNumberOnly,
+                      maxItems: 5,
                       helperText: vm.hasError && vm.erroredField == 'mobileNumbers'
                           ? vm.errorMessage
                           : null,

@@ -234,4 +234,25 @@ void main() {
     vm.removeChallenge(0);
     expect(vm.challenges.length, 1);
   });
+
+  test(
+      'challenges, business names and mobile numbers each cap at 5, and '
+      'removing one allows adding again', () {
+    final vm = CasePaperFormViewModel(repository: _CapturingRepository());
+    for (var i = 0; i < 10; i++) {
+      vm.addChallenge();
+      vm.addBusinessName();
+      vm.addMobileNumber();
+    }
+    expect(vm.challenges.length, 5);
+    expect(vm.businessNames.length, 5);
+    expect(vm.mobileNumbers.length, 5);
+
+    vm.removeChallenge(0);
+    expect(vm.challenges.length, 4);
+    vm.addChallenge();
+    expect(vm.challenges.length, 5);
+    vm.addChallenge();
+    expect(vm.challenges.length, 5);
+  });
 }

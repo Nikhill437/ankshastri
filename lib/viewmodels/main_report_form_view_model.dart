@@ -274,7 +274,8 @@ class MainReportFormViewModel extends BaseViewModel {
 
   void setBusinessNameSync(int i, String v) =>
       _touch(() => businessNameSyncs[i] = v);
-  void addBusinessNameSync() => _set(() => businessNameSyncs.add(''));
+  void addBusinessNameSync() => _set(
+      () => businessNameSyncs.length < 5 ? businessNameSyncs.add('') : null);
   void removeBusinessNameSync(int i) => _set(() {
         businessNameSyncs.removeAt(i);
         if (businessNameSyncs.isEmpty) businessNameSyncs.add('');

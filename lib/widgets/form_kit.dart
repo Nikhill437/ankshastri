@@ -1165,6 +1165,7 @@ class RepeatableSection extends StatelessWidget {
     this.inputFormatters,
     this.required = false,
     this.showNameNumber = false,
+    this.maxItems,
   });
 
   final String title;
@@ -1182,6 +1183,10 @@ class RepeatableSection extends StatelessWidget {
   /// Business Name calculators) next to its label, computed live from that
   /// row's current value.
   final bool showNameNumber;
+
+  /// Hides the add button once [values] reaches this length — `null` (the
+  /// default) allows unlimited rows.
+  final int? maxItems;
 
   @override
   Widget build(BuildContext context) {
@@ -1231,7 +1236,8 @@ class RepeatableSection extends StatelessWidget {
                           size: 20.sp(context),
                         ),
                       ),
-                    if (i == values.length - 1)
+                    if (i == values.length - 1 &&
+                        (maxItems == null || values.length < maxItems!))
                       IconButton(
                         onPressed: onAdd,
                         icon: Icon(

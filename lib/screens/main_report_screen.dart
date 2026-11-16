@@ -682,6 +682,7 @@ class _BusinessSection extends StatelessWidget {
       onAdd: vm.addBusinessNameSync,
       onRemove: vm.removeBusinessNameSync,
       showNameNumber: true,
+      maxItems: 5,
     );
   }
 }

@@ -135,6 +135,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                       onChanged: vm.setChallenge,
                       onAdd: vm.addChallenge,
                       onRemove: vm.removeChallenge,
+                      maxItems: 5,
                       helperText: vm.hasError && vm.erroredField == 'challenges'
                           ? vm.errorMessage
                           : null,
@@ -151,6 +152,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                       onAdd: vm.addBusinessName,
                       onRemove: vm.removeBusinessName,
                       showNameNumber: true,
+                      maxItems: 5,
                     ),
                   ),
                   SizedBox(height: 14.sp(context)),
@@ -166,6 +168,7 @@ class _MiniReportScreenState extends State<MiniReportScreen> {
                       onRemove: vm.removeMobileNumber,
                       keyboardType: TextInputType.phone,
                       inputFormatters: _mobileNumberOnly,
+                      maxItems: 5,
                       helperText: vm.hasError && vm.erroredField == 'mobileNumbers'
                           ? vm.errorMessage
                           : null,

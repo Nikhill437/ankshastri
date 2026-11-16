@@ -200,4 +200,25 @@ void main() {
     expect(await vm.save(), isTrue);
     expect(repo.created!.languageType, Language.hindi);
   });
+
+  test(
+      'challenges, business names and mobile numbers each cap at 5, and '
+      'removing one allows adding again', () {
+    final vm = MiniReportFormViewModel(repository: _CapturingRepository());
+    for (var i = 0; i < 10; i++) {
+      vm.addChallenge();
+      vm.addBusinessName();
+      vm.addMobileNumber();
+    }
+    expect(vm.challenges.length, 5);
+    expect(vm.businessNames.length, 5);
+    expect(vm.mobileNumbers.length, 5);
+
+    vm.removeBusinessName(0);
+    expect(vm.businessNames.length, 4);
+    vm.addBusinessName();
+    expect(vm.businessNames.length, 5);
+    vm.addBusinessName();
+    expect(vm.businessNames.length, 5);
+  });
 }

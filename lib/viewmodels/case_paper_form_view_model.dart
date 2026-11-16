@@ -68,9 +68,12 @@ class CasePaperFormViewModel extends BaseViewModel {
   void setBusinessName(int i, String v) => _touch(() => businessNames[i] = v);
   void setMobileNumber(int i, String v) => _touch(() => mobileNumbers[i] = v);
 
-  void addChallenge() => _set(() => challenges.add(''));
-  void addBusinessName() => _set(() => businessNames.add(''));
-  void addMobileNumber() => _set(() => mobileNumbers.add(''));
+  void addChallenge() =>
+      _set(() => challenges.length < 5 ? challenges.add('') : null);
+  void addBusinessName() =>
+      _set(() => businessNames.length < 5 ? businessNames.add('') : null);
+  void addMobileNumber() =>
+      _set(() => mobileNumbers.length < 5 ? mobileNumbers.add('') : null);
 
   void removeChallenge(int i) => _set(() {
         challenges.removeAt(i);

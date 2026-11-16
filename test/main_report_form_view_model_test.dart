@@ -161,6 +161,22 @@ void main() {
     expect(vm.businessNameSyncs.length, 2);
   });
 
+  test('business name syncs cap at 5, and removing one allows adding again',
+      () {
+    final vm = MainReportFormViewModel(repository: _CapturingRepository());
+    for (var i = 0; i < 10; i++) {
+      vm.addBusinessNameSync();
+    }
+    expect(vm.businessNameSyncs.length, 5);
+
+    vm.removeBusinessNameSync(0);
+    expect(vm.businessNameSyncs.length, 4);
+    vm.addBusinessNameSync();
+    expect(vm.businessNameSyncs.length, 5);
+    vm.addBusinessNameSync();
+    expect(vm.businessNameSyncs.length, 5);
+  });
+
   test('blank name syn options are dropped from the composed report', () async {
     final repo = _CapturingRepository();
     final vm = MainReportFormViewModel(repository: repo);
