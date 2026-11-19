@@ -91,15 +91,18 @@ class _LoginCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FieldLabel('Email or username', required: true),
+          const FieldLabel('Email', required: true),
           TextField(
             onChanged: vm.setEmail,
             keyboardType: TextInputType.emailAddress,
             textInputAction: TextInputAction.next,
             enabled: !vm.isBusy,
             cursorColor: AppColors.primary,
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
-            decoration: appFieldDecoration(context, hint: 'Enter your email or username'),
+            style: TextStyle(
+              color: cosmic.textPrimary,
+              fontSize: 14.sp(context),
+            ),
+            decoration: appFieldDecoration(context, hint: 'Enter your email'),
           ),
           SizedBox(height: 16.sp(context)),
           const FieldLabel('Password', required: true),
@@ -110,19 +113,23 @@ class _LoginCard extends StatelessWidget {
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submit(context),
             cursorColor: AppColors.primary,
-            style: TextStyle(color: cosmic.textPrimary, fontSize: 14.sp(context)),
-            decoration: appFieldDecoration(context, hint: 'Enter your password').copyWith(
-              suffixIcon: IconButton(
-                onPressed: vm.toggleObscurePassword,
-                icon: Icon(
-                  vm.obscurePassword
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                  size: 19.sp(context),
-                  color: cosmic.textMuted,
-                ),
-              ),
+            style: TextStyle(
+              color: cosmic.textPrimary,
+              fontSize: 14.sp(context),
             ),
+            decoration: appFieldDecoration(context, hint: 'Enter your password')
+                .copyWith(
+                  suffixIcon: IconButton(
+                    onPressed: vm.toggleObscurePassword,
+                    icon: Icon(
+                      vm.obscurePassword
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined,
+                      size: 19.sp(context),
+                      color: cosmic.textMuted,
+                    ),
+                  ),
+                ),
           ),
           if (vm.hasError) ...[
             SizedBox(height: 14.sp(context)),
@@ -143,9 +150,9 @@ class _LoginCard extends StatelessWidget {
     FocusScope.of(context).unfocus();
     final ok = await vm.login();
     if (ok && context.mounted) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeShell()),
-      );
+      Navigator.of(
+        context,
+      ).pushReplacement(MaterialPageRoute(builder: (_) => const HomeShell()));
     }
   }
 }

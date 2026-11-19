@@ -22,8 +22,9 @@ class ReportFileDownloader {
   /// report this back accurately).
   static Future<bool> download(GeneratedReport report) async {
     final bytes = await Locator.reportRepository.fetchReportPdf(report);
-    final fileName =
-        '${report.title.replaceAll(RegExp(r'\s+'), '_')}-${report.id}.pdf';
+    final client = report.clientName.trim().replaceAll(RegExp(r'\s+'), '_');
+    final kind = report.kind.label.replaceAll(RegExp(r'\s+'), '_');
+    final fileName = '${client}_$kind.pdf';
     return Printing.sharePdf(bytes: bytes, filename: fileName);
   }
 }

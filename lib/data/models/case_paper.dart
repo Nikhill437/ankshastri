@@ -1,14 +1,13 @@
 import 'report_edit_json.dart';
 
 /// Input for a Case Paper report (Generate Reports › Case Paper).
-enum Gender { male, female, other }
+enum Gender { male, female }
 
 extension GenderLabel on Gender {
   String get label => switch (this) {
-        Gender.male => 'Male',
-        Gender.female => 'Female',
-        Gender.other => 'Other',
-      };
+    Gender.male => 'Male',
+    Gender.female => 'Female',
+  };
 }
 
 /// Case-insensitive: the GET response uses lowercase (`"male"`) but the
@@ -27,17 +26,17 @@ enum Language { english, hindi, marathi }
 
 extension LanguageLabel on Language {
   String get label => switch (this) {
-        Language.english => 'English',
-        Language.hindi => 'Hindi',
-        Language.marathi => 'Marathi',
-      };
+    Language.english => 'English',
+    Language.hindi => 'Hindi',
+    Language.marathi => 'Marathi',
+  };
 
   /// Wire value for the `report_language` payload field.
   String get apiValue => switch (this) {
-        Language.english => 'en',
-        Language.hindi => 'hi',
-        Language.marathi => 'mr',
-      };
+    Language.english => 'en',
+    Language.hindi => 'hi',
+    Language.marathi => 'mr',
+  };
 }
 
 Language? parseApiLanguage(dynamic raw) {
@@ -79,9 +78,11 @@ class CasePaper {
   final List<String> businessNames;
   final List<String> mobileNumbers;
 
-  String get fullName => [name, middleName, surname]
-      .where((p) => p != null && p.trim().isNotEmpty)
-      .join(' ');
+  String get fullName => [
+    name,
+    middleName,
+    surname,
+  ].where((p) => p != null && p.trim().isNotEmpty).join(' ');
 
   /// Parses `GET /reports/case-paper/{id}`'s `data` object (edit prefill).
   factory CasePaper.fromApiJson(Map<String, dynamic> json) {
@@ -123,8 +124,9 @@ class CasePaper {
     final b = reduce(dateOfBirth.day + dateOfBirth.month + dateOfBirth.year);
 
     final lastTwoYearDigits = dateOfBirth.year % 100;
-    final yearRoot =
-        reduce((lastTwoYearDigits ~/ 10) + (lastTwoYearDigits % 10));
+    final yearRoot = reduce(
+      (lastTwoYearDigits ~/ 10) + (lastTwoYearDigits % 10),
+    );
     final bornAfter1999 = dateOfBirth.year >= 2000;
 
     if (gender != Gender.male) {
@@ -155,9 +157,11 @@ class CasePaperSearchResult {
   final String lastName;
   final String? createdDate;
 
-  String get displayName => [firstName, middleName, lastName]
-      .where((p) => p != null && p.trim().isNotEmpty)
-      .join(' ');
+  String get displayName => [
+    firstName,
+    middleName,
+    lastName,
+  ].where((p) => p != null && p.trim().isNotEmpty).join(' ');
 
   factory CasePaperSearchResult.fromApiJson(Map<String, dynamic> json) {
     return CasePaperSearchResult(
